@@ -83,7 +83,8 @@ export function EasyChart({ dates, series, drop, dropLabel, replay = false, gap 
     const fwd = idx.map((i, k) => `${k ? "L" : "M"}${g.x(i).toFixed(1)} ${g.y(a.values[i] as number).toFixed(1)}`).join(" ")
     const back = [...idx].reverse().map((i) => `L${g.x(i).toFixed(1)} ${g.y(b.values[i] as number).toFixed(1)}`).join(" ")
     const last = idx[idx.length - 1], ya = g.y(a.values[last] as number), yb = g.y(b.values[last] as number)
-    return { d: `${fwd} ${back} Z`, up: ya < yb, labelX: g.x(last) - 12, labelY: (ya + yb) / 2 + 8 }
+    const diff = (a.values[last] as number) - (b.values[last] as number)
+    return { d: `${fwd} ${back} Z`, up: diff >= 0, text: `${diff >= 0 ? "+" : "−"}${format(Math.abs(diff))}`, labelX: g.x(last) - 14, labelY: (ya + yb) / 2 + 9 }
   })()
   const badge = tr && dropLabel ? (() => { const w = 20 + dropLabel.length * 13, right = tr.x + 18 + w <= W; return { x: right ? tr.x + 18 : tr.x - 18 - w, y: tr.y - 2, w } })() : null
 
@@ -96,7 +97,7 @@ export function EasyChart({ dates, series, drop, dropLabel, replay = false, gap 
       {gapArea && (
         <g className="easy-gap" aria-hidden pointerEvents="none">
           <path className="easy-gap-area" d={gapArea.d} fill={gapArea.up ? GAIN : DROP_RED} opacity="0.2" />
-          <text className="easy-gap-label" x={gapArea.labelX} y={gapArea.labelY} fontSize="22" fontWeight="800" fill={gapArea.up ? GAIN : DROP_RED} textAnchor="end">{gapArea.up ? "수익" : "손실"}</text>
+          <text className="easy-gap-label" x={gapArea.labelX} y={gapArea.labelY} fontSize="24" fontWeight="800" fill={INK} textAnchor="end" style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{gapArea.text}</text>{/* 두 선의 차이 금액 (수익률 % 는 매달 넣은 돈 때문에 위 「수익률 그래프」의 % 와 달라 헷갈려 금액으로) */}
         </g>
       )}
 
