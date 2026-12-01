@@ -71,7 +71,9 @@ describe("예시 리포트 둘러보기 · 첫 화면 용어 (2026-12-01)", () =
     expect(step("verdict").body).toMatch(/낙폭 맞춤안/)
     expect(step("past-chart").body).toMatch(/SPY 매수보유/)
     expect(step("past-return").body).toMatch(/CAGR/)
-    expect(step("past-mdd").title).toBe("최대낙폭")
+    expect(step("past-mdd").title).toBe("최대낙폭(MDD)")  // 전문 용어는 화면처럼 영문 약어를 괄호로 붙인다
+    expect(step("past-return").body).toContain("연평균(CAGR)")
+    expect(BEGINNER_TOUR_STEPS.find((s) => s.target === "easy-risk-nums")!.title).toContain("(MDD)")
     expect(step("alloc-base").body).toMatch(/환율/)
     expect(step("alloc-note").body).toMatch(/매수 후 남는 현금/)
   })
