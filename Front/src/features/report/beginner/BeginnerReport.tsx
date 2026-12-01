@@ -74,7 +74,7 @@ function Performance({ m }: { m: EasyModel }) {
         <h2 id="easy-perf" className="easy-display">내 전략은 {m.periodText} 동안<br /><em>{line2}</em></h2>
         <Pills series={m.series} />
       </div>
-      <div className="mt-4"><EasyChart draw dates={m.dates} series={m.series} label={`누적 수익률 그래프: ${m.series.filter((s) => s.last !== null).map((s) => `${s.name} ${pctSigned(s.last as number)}`).join(", ")}`} /></div>
+      <div className="mt-4"><EasyChart draw replay dates={m.dates} series={m.series} label={`누적 수익률 그래프: ${m.series.filter((s) => s.last !== null).map((s) => `${s.name} ${pctSigned(s.last as number)}`).join(", ")}`} /></div>
       </div>
       <div data-tour="easy-perf-nums">{/* 둘러보기: 그래프와 아래 숫자를 따로 비춘다 (한 구획이 화면보다 길었다, 2026-12-01) */}
       <p className={`mt-12 ${LEAD}`}>지난 <span className={INK}>{m.periodText} 동안 투자</span>했다면,</p>
@@ -100,7 +100,7 @@ function Money({ m }: { m: EasyModel }) {
         <h2 id="easy-money" className="easy-display">넣은 돈 {iga(x.text(x.invested))}<br /><em>{up ? `${iga(x.text(x.final))} 됐어요.` : `${euro(x.text(x.final))} 줄었어요.`}</em></h2>
         <Pills series={x.series} />
       </div>
-      <div className="mt-4"><EasyChart wide format={x.text} dates={m.dates} series={x.series} label={`넣은 돈과 ${x.series[0].name} 그래프: 넣은 돈 ${x.text(x.invested)}, ${x.series[0].name} ${x.text(x.final)}`} /></div>
+      <div className="mt-4"><EasyChart wide gap format={x.text} dates={m.dates} series={x.series} label={`넣은 돈과 ${x.series[0].name} 그래프: 넣은 돈 ${x.text(x.invested)}, ${x.series[0].name} ${x.text(x.final)}`} /></div>
       <p className={`mt-8 ${BODY}`}>{x.monthly ? "처음 넣은 돈에 매달 넣은 돈을 더한 금액과 견줬어요." : "처음에 한 번 넣은 돈과 견줬어요."}{x.won ? " 원화 금액은 분석한 날의 환율로 바꾼 값이에요." : ""}</p>
     </section>
   )
@@ -115,14 +115,15 @@ function YearBars({ y, benchColor }: { y: NonNullable<EasyModel["byYear"]>; benc
   const yOf = (v: number) => top + ((hi - v) / span) * (H - top - bottom - (lo < 0 ? 26 : 0))
   const group = W / y.years.length
   const bw = Math.min(72, group * 0.26), gap = 12
-  const bar = (v: number | null, cx: number, color: string, big: boolean) => {
+  const bar = (v: number | null, cx: number, color: string, big: boolean, i: number) => {
     if (v === null) return null
     const y0 = yOf(0), y1 = yOf(v)
     const h = Math.max(3, Math.abs(y1 - y0))
     return (
-      <g>
-        <rect x={cx - bw / 2} y={v >= 0 ? y0 - h : y0} width={bw} height={h} rx="8" fill={color} />
-        <text x={cx} y={v >= 0 ? y0 - h - 10 : y0 + h + 22} textAnchor="middle" fontSize={big ? 19 : 16} fontWeight="800" fill={color} style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{pctSigned(v)}</text>
+      <g style={{ "--d": `${i * 0.22}s` } as React.CSSProperties}>
+        <rect className={`easy-bar ${v >= 0 ? "easy-bar-up" : "easy-bar-down"}`} x={cx - bw / 2} y={v >= 0 ? y0 - h : y0} width={bw} height={h} rx="8" fill={color} />
+        {big && v < 0 && <rect className="easy-bar-loss" x={cx - bw / 2 - 5} y={y0 - 5} width={bw + 10} height={h + 10} rx="12" fill="none" stroke="#e5484d" strokeWidth="3" />}
+        <text className="easy-bar-num" x={cx} y={v >= 0 ? y0 - h - 10 : y0 + h + 22} textAnchor="middle" fontSize={big ? 19 : 16} fontWeight="800" fill={color} style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{pctSigned(v)}</text>
       </g>
     )
   }
@@ -134,8 +135,8 @@ function YearBars({ y, benchColor }: { y: NonNullable<EasyModel["byYear"]>; benc
         const cx = group * (i + 0.5)
         return (
           <g key={yr}>
-            {bar(y.mine[i], y.bench ? cx - bw / 2 - gap / 2 : cx, EASY_BLUE, true)}
-            {y.bench && bar(y.bench[i], cx + bw / 2 + gap / 2, benchColor, false)}
+            {bar(y.mine[i], y.bench ? cx - bw / 2 - gap / 2 : cx, EASY_BLUE, true, i)}
+            {y.bench && bar(y.bench[i], cx + bw / 2 + gap / 2, benchColor, false, i)}
             <text x={cx} y={H - 14} textAnchor="middle" fontSize="18" fontWeight="700" fill="#191c20">{yr}년</text>
           </g>
         )
@@ -193,11 +194,11 @@ function Contrib({ m }: { m: EasyModel }) {
   if (!c || m.total === null) return null
   const max = Math.max(...c.top.map((x) => x.value), Math.abs(c.worst?.value ?? 0), 1e-9)
   const sum = c.top.reduce((a, x) => a + x.value, 0)
-  const row = (x: { name: string; value: number }, color: string) => (
-    <li key={x.name} className="grid grid-cols-[minmax(0,18rem)_1fr_7.5rem] items-center gap-6 border-b border-[#dfe3e8] py-5">
+  const row = (x: { name: string; value: number }, color: string, i: number) => (
+    <li key={x.name} style={{ "--d": `${i * 0.25}s` } as React.CSSProperties} className="grid grid-cols-[minmax(0,18rem)_1fr_7.5rem] items-center gap-6 border-b border-[#dfe3e8] py-5">
       <span className={`truncate text-[21px] font-bold ${INK}`}>{x.name}</span>
-      <span className="block h-6" aria-hidden><span className="block h-full rounded-full" style={{ width: `${Math.max(1.5, (Math.abs(x.value) / max) * 100)}%`, background: color }} /></span>
-      <span className="text-right text-[24px] font-extrabold tabular-nums tracking-tight" style={{ color }}>{pctSigned(x.value)}</span>
+      <span className="block h-6" aria-hidden><span className="easy-cbar block h-full rounded-full" style={{ width: `${Math.max(1.5, (Math.abs(x.value) / max) * 100)}%`, background: color }} /></span>
+      <span className="easy-cnum text-right text-[24px] font-extrabold tabular-nums tracking-tight" style={{ color }}>{pctSigned(x.value)}</span>
     </li>
   )
   return (
@@ -205,8 +206,8 @@ function Contrib({ m }: { m: EasyModel }) {
       <h2 id="easy-contrib" className="easy-display"><em>{c.top[0].name} 주식이</em><br />가장 많이 벌어 줬어요.</h2>
       <p className={`mt-10 ${LEAD}`}>전체 수익 <span className={INK}>{pctSigned(m.total)}</span> 가운데,</p>
       <ul aria-label="수익에 많이 보탠 회사" className="mt-3 max-w-5xl">
-        {c.top.map((x) => row(x, EASY_BLUE))}
-        {c.worst && row(c.worst, "#191c20")}
+        {c.top.map((x, i) => row(x, EASY_BLUE, i))}
+        {c.worst && row(c.worst, "#191c20", c.top.length)}
       </ul>
       <p className={`mt-8 ${BODY}`}>{c.top.length > 1 ? `위 ${c.top.length}개 회사가 ${pctSigned(sum)}를 보탰어요.` : ""}{c.worst ? ` ${c.worst.name} 주식은 수익을 ${pctAbs(c.worst.value)} 깎았어요.` : ""}{m.total > 0 && c.top[0].value / m.total >= 0.5 ? " 수익의 절반 넘게가 한 회사에서 나왔어요." : ""}</p>
     </section>
@@ -285,9 +286,9 @@ function How({ m }: { m: EasyModel }) {
       {m.steps.length >= 2 && (
         <ol aria-label="회사를 고른 순서" className="mt-10 flex flex-wrap items-end gap-x-8 gap-y-6">
           {m.steps.map((s, i) => (
-            <li key={s.label} className="flex items-end gap-8">
-              {i > 0 && <ArrowRight className="mb-4 size-8 text-[#a3abb5]" aria-hidden />}
-              <span><span className={`block ${STAT_NAME}`}>{s.label}</span><span className="easy-num mt-1 block" style={{ color: i === m.steps.length - 1 ? EASY_BLUE : "#191c20" }}>{s.count.toLocaleString("en-US")}개</span></span>
+            <li key={s.label} className="flex items-end gap-8" style={{ "--d": `${i * 0.4}s` } as React.CSSProperties}>
+              {i > 0 && <ArrowRight className="easy-how-arrow mb-4 size-8 text-[#a3abb5]" aria-hidden />}
+              <span className="easy-how-step"><span className={`block ${STAT_NAME}`}>{s.label}</span><span className="easy-num mt-1 block" style={{ color: i === m.steps.length - 1 ? EASY_BLUE : "#191c20" }}>{s.count.toLocaleString("en-US")}개</span></span>
             </li>
           ))}
         </ol>

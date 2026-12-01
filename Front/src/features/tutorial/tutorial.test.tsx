@@ -130,10 +130,12 @@ describe("왕초보용 둘러보기 (2026-12-01)", () => {
     expect(screen.getByRole("radio", { name: "왕초보용" })).toHaveAttribute("aria-checked", "true")
   }, 20000)
 
-  it("그래프 장면은 「수익률 그래프」(선 다시 그리기) · 「최대 하락 구간」(하락 장면)에서만 재생하고(data-tour-play), 다음 단계로 가면 끈다", async () => {
+  it("구획 장면은 play 단계(수익률 그래프 · 투자 원금과 수익 · 연도별 수익률 · 최대 하락 구간 · 회사별 수익 기여 · 종목 선정 과정)에서만 재생하고(data-tour-play), 다음 단계로 가면 끈다", async () => {
     show()
     await beginnerTour()
-    expect(BEGINNER_TOUR_STEPS.filter((s) => s.play).map((s) => s.target)).toEqual(["easy-perf", "easy-risk"])
+    expect(BEGINNER_TOUR_STEPS.filter((s) => s.play).map((s) => s.target)).toEqual(["easy-perf", "easy-money", "easy-year", "easy-risk", "easy-contrib", "easy-how"])
+    expect(document.querySelector('[data-tour="easy-money"] .easy-gap')).not.toBeNull()  // 수익 면도 늘 그려져 있되 재생 표시가 없으면 보이지 않는다
+    expect(document.querySelector('[data-tour="easy-money"] .easy-replay')).toBeNull()  // 선 다시 그리기는 수익률 그래프에만
     expect(document.querySelector('[data-tour="easy-perf"] .easy-replay')).not.toBeNull()  // 사본은 늘 그려져 있되 재생 표시가 없으면 보이지 않는다
     const i = BEGINNER_TOUR_STEPS.findIndex((s) => s.target === "easy-risk")
     const risk = document.querySelector<HTMLElement>('[data-tour="easy-risk"]')!

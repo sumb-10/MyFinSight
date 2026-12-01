@@ -113,6 +113,15 @@ describe("왕초보용 화면 · 값 꺼내기", () => {
 })
 
 describe("왕초보용 화면 · 구획", () => {
+  it("둘러보기 재생용 장면은 늘 그려 두되 해당 그래프에만 있다 (손실 난 해 테두리 · 수익 면 · 선 다시 그리기)", () => {
+    const { container } = render(<BeginnerReport doc={doc()} canPaper onStartPaper={() => {}} onFull={() => {}} />)
+    expect(container.querySelectorAll(".easy-bar-loss")).toHaveLength(1)  // 내 전략이 떨어진 해(2025)에만
+    expect(container.querySelectorAll('[data-tour="easy-money"] .easy-gap')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-tour="easy-perf"] .easy-replay')).toHaveLength(1)
+    expect(container.querySelectorAll(".easy-replay")).toHaveLength(1)  // 다른 선 그래프에는 없다
+    expect(container.querySelector("[data-tour-play]")).toBeNull()  // 평소에는 재생하지 않는다
+  })
+
   it("큰 제목과 숫자로 열 구획을 보여 주고, 어려운 용어는 쓰지 않는다", () => {
     const { container } = render(<BeginnerReport doc={doc()} canPaper onStartPaper={() => {}} onFull={() => {}} />)
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
