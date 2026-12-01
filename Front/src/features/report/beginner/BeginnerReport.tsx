@@ -18,7 +18,7 @@ export type ReportViewMode = "easy" | "full"
 /** 리포트 머리 오른쪽 위의 화면 전환. 고른 쪽을 어두운 알약으로 표시한다. */
 export function ViewToggle({ value, onChange }: { value: ReportViewMode; onChange: (v: ReportViewMode) => void }) {
   return (
-    <div role="radiogroup" aria-label="리포트 화면" className="inline-flex shrink-0 rounded-full bg-[#e3e7eb] p-1">
+    <div role="radiogroup" aria-label="리포트 화면" data-tour="view-toggle" className="inline-flex shrink-0 rounded-full bg-[#e3e7eb] p-1">
       {([["easy", "왕초보용"], ["full", "원래 리포트"]] as const).map(([v, label]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
           className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${value === v ? "bg-[#191c20] text-white" : "text-slate-600 hover:text-slate-950"}`}>{label}</button>
@@ -68,7 +68,7 @@ function Performance({ m }: { m: EasyModel }) {
   const b = m.bench
   const line2 = !up ? `${pctAbs(m.total)} 떨어졌어요.` : b ? (m.total >= b.total ? `${b.name}보다 더 올랐어요.` : `${b.name}보다 덜 올랐어요.`) : `${pctAbs(m.total)} 올랐어요.`
   return (
-    <section aria-labelledby="easy-perf">
+    <section aria-labelledby="easy-perf" data-tour="easy-perf">
       <div className="flex items-end justify-between gap-8">
         <h2 id="easy-perf" className="easy-display">내 전략은 {m.periodText} 동안<br /><em>{line2}</em></h2>
         <Pills series={m.series} />
@@ -215,7 +215,7 @@ function Risk({ m }: { m: EasyModel }) {
   const mine = m.series.find((s) => s.mine)
   const marks = d.peakIdx !== null && d.troughIdx !== null && mine ? { peakIdx: d.peakIdx, troughIdx: d.troughIdx } : null
   return (
-    <section aria-labelledby="easy-risk">
+    <section aria-labelledby="easy-risk" data-tour="easy-risk">
       <h2 id="easy-risk" className="easy-display">가장 크게 떨어졌을 때는<br /><em>{pctAbs(d.mdd)}까지 내려갔어요.</em></h2>
       {marks && mine && <div className="mt-6"><EasyChart dates={m.dates} series={[mine]} drop={marks} label={`가장 크게 떨어진 구간 그래프: ${m.dates[marks.peakIdx]} 부터 ${m.dates[marks.troughIdx]} 까지 ${pctAbs(d.mdd)} 하락`} /></div>}
       <p className={`mt-12 ${LEAD}`}>가장 크게 <span className={INK}>떨어진 폭</span>을 견주면,</p>
@@ -236,7 +236,7 @@ function Holdings({ m }: { m: EasyModel }) {
   const holdingColor = (t: string) => colorOf.get(t) ?? "#cdd3da"
   const base = m.baseText ? `${m.baseNote ? `${m.baseNote} ` : ""}${eul(m.baseText)}` : "투자금을"
   return (
-    <section aria-labelledby="easy-hold">
+    <section aria-labelledby="easy-hold" data-tour="easy-hold">
       <h2 id="easy-hold" className="easy-display">{base}<br /><em>{m.holdings.length}개 회사에 나눠 담아요.</em></h2>
       <div className="mt-10 flex h-5 overflow-hidden rounded-full" aria-hidden>
         {m.holdings.map((h) => <span key={h.ticker} style={{ width: `${h.weight * 100}%`, background: holdingColor(h.ticker) }} />)}
@@ -291,9 +291,9 @@ function How({ m }: { m: EasyModel }) {
 
 function Alerts({ m }: { m: EasyModel }) {
   if (!m.alerts.length && !m.allClear) return null
-  if (!m.alerts.length) return <section aria-labelledby="easy-alert"><h2 id="easy-alert" className="easy-display">내가 정한 조건을<br /><em>모두 지켰어요.</em></h2></section>
+  if (!m.alerts.length) return <section aria-labelledby="easy-alert" data-tour="easy-alert"><h2 id="easy-alert" className="easy-display">내가 정한 조건을<br /><em>모두 지켰어요.</em></h2></section>
   return (
-    <section aria-labelledby="easy-alert">
+    <section aria-labelledby="easy-alert" data-tour="easy-alert">
       <h2 id="easy-alert" className="easy-display">미리 알아둘 점이<br /><em>{m.alerts.length}가지 있어요.</em></h2>
       <ul className="mt-8 max-w-4xl">
         {m.alerts.map((t, i) => <li key={i} className="flex gap-4 border-b border-[#dfe3e8] py-5 text-[17px] leading-8 text-body"><span className="mt-3 size-2 shrink-0 rounded-full bg-[#191c20]" aria-hidden /><span className="min-w-0 break-words">{t}</span></li>)}
@@ -302,12 +302,12 @@ function Alerts({ m }: { m: EasyModel }) {
   )
 }
 
-function Next({ m, canPaper, onStartPaper, onFull }: { m: EasyModel; canPaper: boolean; onStartPaper: () => void; onFull: () => void }) {
+function Next({ m, canPaper, readOnly, onStartPaper, onFull }: { m: EasyModel; canPaper: boolean; readOnly: boolean; onStartPaper: () => void; onFull: () => void }) {
   return (
-    <section aria-labelledby="easy-next">
+    <section aria-labelledby="easy-next" data-tour="easy-next">
       <h2 id="easy-next" className="easy-display">{canPaper ? <>실제 돈을 넣기 전에<br /><em>모의투자로 연습할 수 있어요.</em></> : <>더 자세한 내용은<br /><em>원래 리포트에 있어요.</em></>}</h2>
       <div className="mt-8 flex flex-wrap gap-3">
-        {canPaper && <Button onClick={onStartPaper}><Activity className="size-4" />모의투자 시작</Button>}
+        {canPaper && <span title={readOnly ? "둘러보기 중에는 실행되지 않습니다" : undefined}><Button onClick={onStartPaper} disabled={readOnly}><Activity className="size-4" />모의투자 시작</Button></span>}
         <Button variant="secondary" onClick={onFull}>원래 리포트 보기</Button>
       </div>
       {m.next.length > 0 && (
@@ -325,7 +325,8 @@ function Next({ m, canPaper, onStartPaper, onFull }: { m: EasyModel; canPaper: b
 /** 왕초보용 화면을 만들 수 있는 리포트인가 (요약과 그래프 계열이 있는 문서). */
 export const canShowEasy = (doc: ReportDoc) => { const m = easyModel(doc); return !!m && m.total !== null }
 
-export function BeginnerReport({ doc, canPaper, onStartPaper, onFull }: { doc: ReportDoc; canPaper: boolean; onStartPaper: () => void; onFull: () => void }) {
+/** readOnly: 예시 리포트 둘러보기. 「모의투자 시작」을 보여 주되 누를 수 없게 한다 (원래 리포트 머리의 단추와 같게) */
+export function BeginnerReport({ doc, canPaper, readOnly = false, onStartPaper, onFull }: { doc: ReportDoc; canPaper: boolean; readOnly?: boolean; onStartPaper: () => void; onFull: () => void }) {
   const m = useMemo(() => easyModel(doc), [doc])
   if (!m) return null
   return (
@@ -339,7 +340,7 @@ export function BeginnerReport({ doc, canPaper, onStartPaper, onFull }: { doc: R
       <Contrib m={m} />
       <How m={m} />
       <Alerts m={m} />
-      <Next m={m} canPaper={canPaper} onStartPaper={onStartPaper} onFull={onFull} />
+      <Next m={m} canPaper={canPaper} readOnly={readOnly} onStartPaper={onStartPaper} onFull={onFull} />
     </div>
   )
 }

@@ -172,11 +172,16 @@ describe("리포트 화면 · 왕초보용 ↔ 원래 리포트", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "자세한 분석" })).toBeInTheDocument()
     expect(await radio("원래 리포트")).toHaveAttribute("aria-checked", "true")
   })
-  it("둘러보기(읽기 전용)와 요약이 없는 문서에는 토글이 없다", async () => {
-    const a = show(doc(), { readOnly: true })
-    expect(await screen.findByRole("heading", { level: 2, name: "자세한 분석" })).toBeInTheDocument()
-    expect(screen.queryByRole("radiogroup", { name: "리포트 화면" })).toBeNull()
-    a.unmount()
+  it("둘러보기(읽기 전용)에도 토글이 있고, 왕초보용 화면의 모의투자 단추는 막힌다", async () => {
+    const onView = vi.fn()
+    render(<ServiceContext.Provider value={service(doc())}><ReportDetail reportId="run_1" readOnly onViewChange={onView} /></ServiceContext.Provider>)
+    await waitFor(() => expect(onView).toHaveBeenLastCalledWith("full"))
+    fireEvent.click(await radio("왕초보용"))
+    await waitFor(() => expect(onView).toHaveBeenLastCalledWith("easy"))
+    const papers = screen.getAllByRole("button", { name: /모의투자 시작/ })
+    expect(papers).toHaveLength(2)  // 머리의 단추 + 왕초보 화면 단추
+    for (const b of papers) expect(b).toBeDisabled()
+    for (const t of ["report-title", "view-toggle", "easy-perf", "easy-risk", "easy-hold", "easy-alert", "easy-next"]) expect(document.querySelector(`[data-tour="${t}"]`), t).not.toBeNull()
   })
   it("투자조건에서 왕초보용 화면을 켰으면 왕초보용으로 시작하고, 주소가 섹션을 가리키면 원래 리포트로 연다", async () => {
     const s = new MockService({ latencyMs: 0, persist: false })
