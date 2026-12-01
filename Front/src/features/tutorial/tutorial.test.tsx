@@ -130,6 +130,20 @@ describe("왕초보용 둘러보기 (2026-12-01)", () => {
     expect(screen.getByRole("radio", { name: "왕초보용" })).toHaveAttribute("aria-checked", "true")
   }, 20000)
 
+  it("「최대 하락 구간」 단계에서만 그래프의 하락 장면을 재생하고(data-tour-play), 다음 단계로 가면 끈다", async () => {
+    show()
+    await beginnerTour()
+    const i = BEGINNER_TOUR_STEPS.findIndex((s) => s.play)
+    expect(BEGINNER_TOUR_STEPS[i].target).toBe("easy-risk")
+    const risk = document.querySelector<HTMLElement>('[data-tour="easy-risk"]')!
+    expect(risk.querySelector(".easy-drop-play")).not.toBeNull()  // 장면은 늘 그려져 있되 재생 표시가 없으면 보이지 않는다 (beginner.css)
+    expect(risk).not.toHaveAttribute("data-tour-play")
+    for (let n = 0; n < i; n++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
+    await waitFor(() => expect(risk).toHaveAttribute("data-tour-play"), { timeout: 3000 })  // 테두리가 도착한 뒤
+    fireEvent.click(screen.getByRole("button", { name: "다음" }))
+    expect(risk).not.toHaveAttribute("data-tour-play")
+  }, 20000)
+
   it("갈림에서 「마치기」를 누르면 고급 리포트로 넘어가지 않고 끝난다", async () => {
     show()
     await beginnerTour()

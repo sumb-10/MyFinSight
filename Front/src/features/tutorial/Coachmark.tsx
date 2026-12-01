@@ -398,6 +398,13 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice,
 
   useEffect(() => lockScroll(), [])  // 둘러보기 동안 사용자 스크롤을 막아 화면을 고정한다. 닫히면(언마운트) 원래대로
 
+  useEffect(() => {  // step.play: 테두리가 도착한 뒤(옮기는 중이 아닐 때) 대상에 재생 표시를 붙이고, 단계를 떠나면 뗀다 → 그 화면의 CSS 가 장면을 재생한다
+    if (!step.play || gliding) return
+    const el = findTarget(step.target)
+    el?.setAttribute("data-tour-play", "")
+    return () => el?.removeAttribute("data-tour-play")
+  }, [step.play, step.target, gliding])
+
   useEffect(() => {  // 단계가 바뀔 때만 코드로 대상을 화면 가운데로 옮기고 위치를 잰다. 화면이 아직 그려지는 중이면 잠깐 다시 찾는다
     let tries = 0
     let timer = 0

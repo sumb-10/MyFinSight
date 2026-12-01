@@ -7,7 +7,8 @@
 //  "chart" = 커서가 대상 안 그래프의 한 날짜(가로 at 비율, 기본 0.7)에 올라가 그 날짜의 수치 상자를 띄운다.
 //  toggles: 누르는 순간 reveal 의 실제 도움말을 열고, 잠시 뒤 닫기를 되풀이한다 (처음엔 닫힌 채로 시작).
 export type TourDemo = { kind: "type"; text: string } | { kind: "click"; selector?: string; label?: string; toggles?: boolean } | { kind: "hover"; selector: string } | { kind: "chart"; at?: number }
-export interface TourStep { target: string; title: string; body: string; placement?: "left"; reveal?: string; also?: string[]; demo?: TourDemo }
+/** play: 테두리가 도착한 뒤 대상에 data-tour-play 를 붙여, 그 화면이 준비해 둔 재생(예: 왕초보 「최대 하락 구간」 그래프의 하락 장면)을 튼다. 단계를 떠나면 뗀다. */
+export interface TourStep { target: string; title: string; body: string; placement?: "left"; reveal?: string; also?: string[]; demo?: TourDemo; play?: boolean }
 
 // 예시 리포트 둘러보기 (2026-12-01). 왕초보용 화면부터 안내하고, 마지막 단계에서 「고급 리포트도 둘러보시겠습니까?」로 나뉜다 (TutorialScreen).
 // 원칙 (사용자 요청): 리포트를 열자마자 보이는 자리의 낱말을 그 자리에서 푼다 · 한 단계에 한 가지만, 본문은 짧은 문장 두 개까지 ·
@@ -22,7 +23,7 @@ export const BEGINNER_TOUR_STEPS: TourStep[] = [
   { target: "easy-perf-nums", title: "최종 수익률", body: "투자 기간 전체의 수익률입니다. 100만원을 투자했다면 지금 얼마가 됐을지도 함께 보여 줍니다." },
   { target: "easy-money", title: "투자 원금과 수익", body: "회색 선 「넣은 돈」은 내가 투자한 원금, 파란 선 「불어난 돈」은 원금의 현재 가치입니다. 두 선의 차이가 수익입니다." },
   { target: "easy-year", title: "연도별 수익률", body: "해마다 몇 % 오르거나 내렸는지 막대로 보여 줍니다. 0 아래로 내려간 막대는 손실이 난 해입니다." },
-  { target: "easy-risk", title: "최대 하락 구간", body: "내 전략의 평가금액이 가장 높았던 시점부터 가장 많이 떨어진 시점까지를 그래프에 표시했습니다." },
+  { target: "easy-risk", play: true, title: "최대 하락 구간", body: "내 전략의 평가금액이 가장 높았던 시점부터 가장 많이 떨어진 시점까지를 그래프에 표시했습니다." },
   { target: "easy-risk-nums", title: "최대 하락률(MDD) 비교", body: "내 전략과 S&P 500이 가장 많이 떨어졌을 때 몇 % 손실이었는지 보여 줍니다. 내가 감당할 수 있다고 답한 손실률과 비교해 볼 수 있습니다." },
   { target: "easy-hold", title: "회사별 투자 금액", body: "내 투자금을 어떤 회사에 얼마씩 나눠 넣는지 보여 줍니다. 막대가 길수록 비중이 큰 회사입니다." },
   { target: "easy-sector", title: "업종(섹터) 비중", body: "담은 회사들이 어느 업종(섹터)에 속하는지 비중으로 보여 줍니다. 한 업종에 몰려 있으면 함께 오르내리기 쉽습니다." },

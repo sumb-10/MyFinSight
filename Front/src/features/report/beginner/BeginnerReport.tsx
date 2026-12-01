@@ -222,7 +222,7 @@ function Risk({ m }: { m: EasyModel }) {
     <section aria-labelledby="easy-risk">
       <div data-tour="easy-risk">
       <h2 id="easy-risk" className="easy-display">가장 크게 떨어졌을 때는<br /><em>{pctAbs(d.mdd)}까지 내려갔어요.</em></h2>
-      {marks && mine && <div className="mt-6"><EasyChart dates={m.dates} series={[mine]} drop={marks} label={`가장 크게 떨어진 구간 그래프: ${m.dates[marks.peakIdx]} 부터 ${m.dates[marks.troughIdx]} 까지 ${pctAbs(d.mdd)} 하락`} /></div>}
+      {marks && mine && <div className="mt-6"><EasyChart dates={m.dates} series={[mine]} drop={marks} dropLabel={`−${pctAbs(d.mdd)}`} label={`가장 크게 떨어진 구간 그래프: ${m.dates[marks.peakIdx]} 부터 ${m.dates[marks.troughIdx]} 까지 ${pctAbs(d.mdd)} 하락`} /></div>}
       </div>
       <div data-tour="easy-risk-nums">{/* 둘러보기: 그래프와 아래 숫자를 따로 비춘다 (한 구획이 화면보다 길었다, 2026-12-01) */}
       <p className={`mt-12 ${LEAD}`}>가장 크게 <span className={INK}>떨어진 폭</span>을 견주면,</p>

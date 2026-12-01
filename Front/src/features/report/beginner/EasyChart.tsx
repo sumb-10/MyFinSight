@@ -11,11 +11,14 @@ const INK = "#191c20", SUB = "#646b77", GUIDE = "#c9d0d8"
 const ym = (d: string) => d.slice(0, 7).replace("-", ".")
 const ymd = (d: string) => d.replaceAll("-", ".")
 
-export function EasyChart({ dates, series, drop, label, draw = false, format = pctSigned, wide = false }: {
+const DROP_RED = "#e5484d"
+
+export function EasyChart({ dates, series, drop, dropLabel, label, draw = false, format = pctSigned, wide = false }: {
   dates: string[]; series: EasySeries[]; label: string; draw?: boolean
   format?: (v: number) => string   // 끝 값·마우스 올린 값의 글자 (기본은 수익률)
   wide?: boolean                    // 금액처럼 긴 글자: 오른쪽 여백과 말풍선을 넓힌다
   drop?: { peakIdx: number; troughIdx: number } | null
+  dropLabel?: string                // 하락 재생에서 최저점 옆에 떨어지는 글자 (예: −27.2%)
 }) {
   const H = drop ? 490 : 430
   const pad = { l: 10, r: drop ? 24 : wide ? 214 : 136, t: 30, b: drop ? 122 : 52 }  // 떨어진 구간 그림은 끝 값 글자가 없어 오른쪽 여백을 줄이고, 아래에 날짜 두 줄 자리를 둔다
@@ -68,6 +71,9 @@ export function EasyChart({ dates, series, drop, label, draw = false, format = p
     if (left(a) < 0) { a = { x: Math.max(0, pk.x - 2), anchor: "start" }; if (left(b) < left(a) + LABEL_W + 12) b = { x: left(a) + LABEL_W + 12, anchor: "start" } }
     return [{ p: pk, name: "내려가기 시작한 날", ...a }, { p: tr, name: "가장 많이 내려간 날", ...b }]
   })()
+  // 하락 재생 (예시 리포트 둘러보기 전용, 2026-12-01): 고점 → 저점 구간만 따로 그린 선. 평소에는 보이지 않고, 둘러보기가 이 구획에 data-tour-play 를 붙이면 beginner.css 가 재생한다
+  const dropPath = drop && pk && tr ? mine.values.slice(drop.peakIdx, drop.troughIdx + 1).flatMap((v, k) => (v === null ? [] : [`${g.x(drop.peakIdx + k).toFixed(1)} ${g.y(v).toFixed(1)}`])).map((p, k) => `${k ? "L" : "M"}${p}`).join(" ") : ""
+  const badge = tr && dropLabel ? (() => { const w = 20 + dropLabel.length * 13, right = tr.x + 18 + w <= W; return { x: right ? tr.x + 18 : tr.x - 18 - w, y: tr.y - 2, w } })() : null
 
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className={`block h-auto w-full select-none ${draw ? "easy-draw" : ""}`} onPointerMove={move} onPointerLeave={() => setHover(null)}>
@@ -99,6 +105,20 @@ export function EasyChart({ dates, series, drop, label, draw = false, format = p
               <text x={tx} y={bottom + 102} fontSize="14" fill={SUB} textAnchor={anchor} style={{ fontVariantNumeric: "tabular-nums" }}>{ymd(p.d)}</text>
             </g>
           ))}
+        </g>
+      )}
+
+      {pk && tr && dropPath && (
+        <g className="easy-drop-play" aria-hidden pointerEvents="none">
+          <circle className="easy-drop-ring easy-drop-ring-peak" cx={pk.x} cy={pk.y} r="7" fill="none" stroke={INK} strokeWidth="3" />
+          <path className="easy-drop-line" pathLength={1} d={dropPath} fill="none" stroke={DROP_RED} strokeWidth="5.5" strokeLinejoin="round" strokeLinecap="round" />
+          <circle className="easy-drop-ring easy-drop-ring-trough" cx={tr.x} cy={tr.y} r="7" fill="none" stroke={DROP_RED} strokeWidth="3" />
+          {badge && (
+            <g className="easy-drop-badge">
+              <rect x={badge.x} y={badge.y - 22} width={badge.w} height="34" rx="17" fill={DROP_RED} />
+              <text x={badge.x + badge.w / 2} y={badge.y + 2} fontSize="18" fontWeight="800" fill="#fff" textAnchor="middle" style={{ fontVariantNumeric: "tabular-nums" }}>{dropLabel}</text>
+            </g>
+          )}
         </g>
       )}
 

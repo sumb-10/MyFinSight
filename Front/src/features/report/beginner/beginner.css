@@ -50,3 +50,25 @@
     opacity: 1;
   }
 }
+
+/* 가장 크게 떨어진 구간 재생 (예시 리포트 둘러보기 전용, 2026-12-01).
+   평소에는 보이지 않는다. 둘러보기가 그 구획에 data-tour-play 를 붙이면:
+   ① 고점에서 물결 → ② 고점 → 저점 구간을 빨간 선으로 덧그림 → ③ 저점에서 물결 + 하락률 표시가 떨어진다 (모두 1.5초 안).
+   움직임 줄이기 설정이면 index.css 규칙이 바로 끝 상태(빨간 선 + 하락률 표시)로 보낸다. */
+.easy-drop-play { opacity: 0; }
+[data-tour-play] .easy-drop-play { opacity: 1; }
+.easy-drop-ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.easy-drop-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.easy-drop-badge { opacity: 0; }
+[data-tour-play] .easy-drop-ring-peak { animation: easy-drop-ring 0.55s ease-out 0s both; }
+[data-tour-play] .easy-drop-line { animation: easy-draw 0.7s cubic-bezier(0.45, 0, 0.55, 1) 0.25s forwards; }
+[data-tour-play] .easy-drop-ring-trough { animation: easy-drop-ring 0.55s ease-out 0.95s both; }
+[data-tour-play] .easy-drop-badge { animation: easy-drop-badge 0.35s cubic-bezier(0.33, 1, 0.68, 1) 0.95s both; }
+@keyframes easy-drop-ring {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(4); }
+}
+@keyframes easy-drop-badge {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: none; }
+}
