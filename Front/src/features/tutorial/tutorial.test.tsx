@@ -8,7 +8,7 @@ import { liftSticky, popoverStyle } from "./Coachmark"
 import { ServiceContext } from "../../app/providers"
 import type { AnalysisService } from "../../api/service"
 import { ReportList } from "../report/ReportList"
-import { EXAMPLE_ROW, resetExampleMemory } from "./exampleReport"
+import { EXAMPLE_ROW, resetExampleMemory, setExampleName } from "./exampleReport"
 
 beforeEach(() => { try { window.localStorage.clear() } catch { /* ignore */ } resetExampleMemory() })
 
@@ -45,6 +45,34 @@ const tour = async () => {  // 예시 리포트가 다 그려진 뒤의 첫 단�
   await screen.findByRole("button", { name: /모의투자 시작/ }, { timeout: 10000 })
   return screen.findByRole("dialog", { name: TOUR_STEPS[0].title })
 }
+
+describe("예시 리포트 둘러보기 · 첫 화면 용어 (2026-12-01)", () => {
+  it("8단계: 화면 고르기 → 리포트 제목 → 선택된 전략 → 과거 투자 결과 → …, 모두 합니다체", () => {
+    expect(TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "report-title", "verdict", "past", "term-help", "allocation-list", "details", "paper-start"])
+    for (const s of TOUR_STEPS) expect(s.body, s.title).toMatch(/니다\.$/)
+  })
+
+  it("첫 화면 단계는 그 자리의 헷갈리는 낱말을 풀어 준다", () => {
+    const body = (t: string) => TOUR_STEPS.find((s) => s.target === t)!.body
+    expect(body("report-title")).toMatch(/모멘텀/)
+    expect(body("verdict")).toMatch(/동일비중/)
+    expect(body("verdict")).toMatch(/낙폭 맞춤안/)
+    expect(body("past")).toMatch(/SPY 매수보유/)
+    expect(body("past")).toMatch(/CAGR/)
+    expect(body("past")).toMatch(/최대낙폭/)
+    expect(body("allocation-list")).toMatch(/환율/)
+    expect(body("allocation-list")).toMatch(/남는 현금/)
+  })
+
+  it("예시 리포트 제목에 고른 기준(모멘텀)이 보이고, 직접 바꾼 이름은 그대로 둔다", async () => {
+    const a = render(<TutorialScreen load={loadTutorialDoc} startTour={false} />)
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 10000 })).toHaveTextContent("모멘텀")
+    a.unmount()
+    setExampleName("내 예시")
+    render(<TutorialScreen load={loadTutorialDoc} startTour={false} />)
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 10000 })).toHaveTextContent("내 예시")
+  }, 20000)
+})
 
 describe("예시 리포트 둘러보기", () => {
   it("주소 #/tutorial", () => {
@@ -84,7 +112,7 @@ describe("예시 리포트 둘러보기", () => {
     show()
     await tour()
     const i = TOUR_STEPS.findIndex((s) => s.target === "term-help")
-    expect(i).toBe(2)
+    expect(i).toBe(4)
     for (let n = 0; n < i; n++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
     expect(TOUR_STEPS[i].title).toBe("용어 설명")
     expect(TOUR_STEPS[i].also).toEqual(["glossary"])

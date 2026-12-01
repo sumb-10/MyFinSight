@@ -9,11 +9,15 @@
 export type TourDemo = { kind: "type"; text: string } | { kind: "click"; selector?: string; label?: string; toggles?: boolean } | { kind: "hover"; selector: string } | { kind: "chart"; at?: number }
 export interface TourStep { target: string; title: string; body: string; placement?: "left"; reveal?: string; also?: string[]; demo?: TourDemo }
 
+// 원래 리포트 둘러보기 (2026-12-01): 리포트를 열자마자 보이는 자리(제목·선택한 전략·과거 투자 결과·종목 구성)의 헷갈리는 낱말을 그 자리를 비추는 단계에서 바로 풀어 준다.
+// 용어를 따로 모은 단계는 두지 않는다 (사용자 요청: 기존에 없던 걸 덧붙이기보다 보이는 곳에서 설명).
 export const TOUR_STEPS: TourStep[] = [
-  { target: "verdict", demo: { kind: "click", label: "선택 이유" }, title: "선택된 전략", body: "개요 맨 위 「선택한 전략」에 이번 분석이 고른 전략과 그 설명이 있습니다. 「선택 이유 보기」를 누르면 고른 이유를 볼 수 있습니다." },
-  { target: "past", demo: { kind: "chart", at: 0.7 }, title: "과거 투자 결과", body: "맨 위 그래프는 이 전략을 과거에 따랐다면 수익률이 어떻게 변했을지를 비교지수와 함께 보여 줍니다. 그 아래에 전체 기간 수익률과 최대낙폭이 나란히 있고, 마지막 「결과 읽기」를 누르면 결과를 짧게 풀어 줍니다." },
+  { target: "view-toggle", demo: { kind: "click", label: "왕초보용" }, title: "화면 고르기", body: "오른쪽 위 「왕초보용」을 누르면 같은 결과를 쉬운 말과 큰 그림으로 볼 수 있습니다. 지금 화면은 숫자와 근거를 모두 담은 원래 리포트입니다." },
+  { target: "report-title", title: "리포트 제목", body: "제목은 분석한 산업과 종목을 고른 기준으로 지어집니다. 이 예시의 「모멘텀」은 최근 1년 동안 주가가 많이 오른 종목부터 고르는 기준입니다. 이 밖에 퀄리티·저변동성·저PER·고배당 같은 기준이 붙기도 합니다." },
+  { target: "verdict", demo: { kind: "click", label: "선택 이유" }, title: "선택된 전략", body: "「선택한 전략」은 고른 종목들에 투자금을 어떻게 나눌지 정한 방식입니다. 이 예시의 동일비중은 모든 종목에 같은 금액을 넣는 방식입니다. 실제 리포트에는 투자금 일부를 현금으로 두어 하락 폭을 줄이는 「낙폭 맞춤안」 같은 방식이 나오기도 합니다. 「선택 이유 보기」를 누르면 이 방식을 고른 이유를 볼 수 있습니다." },
+  { target: "past", demo: { kind: "chart", at: 0.7 }, title: "과거 투자 결과", body: "그래프는 이 전략을 과거에 따랐다면 수익률이 어떻게 변했을지 보여 줍니다. 「SPY 매수보유」는 같은 날 같은 금액을 미국 대형주 500개 지수(SPY)에 넣고 계속 들고 있었을 때의 결과로, 비교 기준입니다. 아래 CAGR은 전체 수익을 1년 평균으로 바꾼 값이고, 최대낙폭은 가장 높았던 때에서 가장 많이 떨어진 비율입니다." },
   { target: "term-help", reveal: "term-help", also: ["glossary"], demo: { kind: "click", selector: "button[aria-expanded]", toggles: true }, title: "용어 설명", body: "용어 옆 「?」를 누르면 지금처럼 짧은 설명이 뜹니다. 위쪽 투자 용어 설명에서는 리포트에 나온 용어를 한곳에서 찾아볼 수 있습니다." },
-  { target: "allocation-list", placement: "left", title: "종목 구성과 투자 금액", body: "어떤 종목을 어떤 비중으로 담을지, 내 투자금에서 종목마다 얼마를 넣을지와 그 금액으로 구매할 주식 수입니다." },
+  { target: "allocation-list", placement: "left", title: "종목 구성과 투자 금액", body: "종목마다 내 투자금에서 얼마를 넣을지와 그 금액으로 살 주식 수입니다. 위의 원화 기준금액과 달러 금액은 같은 돈을 환율로 바꾼 값입니다. 주식은 1주 단위로 사므로 조금 남는 돈이 생기며, 맨 아래 「매수 후 남는 현금」이 그 금액입니다." },
   { target: "details", reveal: "details", demo: { kind: "click", selector: "button[aria-expanded] > span:last-child", toggles: true }, title: "자세한 분석", body: "종합 판단, 기업별 근거, 포트폴리오 구성 등의 자세한 분석이 들어 있습니다. 눌러서 펼칠 수 있고, 위쪽 「모두 펼치기」를 통해 모든 분석을 열 수 있습니다." },
   { target: "paper-start", demo: { kind: "click" }, title: "모의투자로 지켜보기", body: "마음에 드는 리포트라면 모의투자 시작으로 실제 돈 없이 이 구성을 따라가 볼 수 있습니다. 둘러보기에서는 누르지 않아도 됩니다." },
 ]
