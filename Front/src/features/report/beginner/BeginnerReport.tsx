@@ -91,7 +91,7 @@ function Money({ m }: { m: EasyModel }) {
   if (!x) return null
   const up = x.final >= x.invested
   return (
-    <section aria-labelledby="easy-money">
+    <section aria-labelledby="easy-money" data-tour="easy-money">
       <div className="flex items-end justify-between gap-8">
         <h2 id="easy-money" className="easy-display">넣은 돈 {iga(x.text(x.invested))}<br /><em>{up ? `${iga(x.text(x.final))} 됐어요.` : `${euro(x.text(x.final))} 줄었어요.`}</em></h2>
         <Pills series={x.series} />
@@ -149,7 +149,7 @@ function Yearly({ m }: { m: EasyModel }) {
   const bench = m.series.find((s) => !s.mine)
   const pills: EasySeries[] = [{ ...(m.series.find((s) => s.mine) ?? m.series[0]) }, ...(y.bench && y.benchName ? [{ id: "bench", name: y.benchName, mine: false, color: bench?.color ?? "#f2953b", values: [], last: null }] : [])]
   return (
-    <section aria-labelledby="easy-year">
+    <section aria-labelledby="easy-year" data-tour="easy-year">
       <div className="flex items-end justify-between gap-8">
         <h2 id="easy-year" className="easy-display">{down > 0 ? <>{vals.length}년 가운데<br /><em>{down}년은 떨어졌어요.</em></> : <>해마다 올랐지만<br /><em>오른 폭은 달랐어요.</em></>}</h2>
         <Pills series={pills} />
@@ -170,7 +170,7 @@ function Sectors({ m }: { m: EasyModel }) {
   const many = top.weight < 0.5
   const rows = [...m.sectors.map((x, i) => ({ ...x, color: SECTOR_TINTS[Math.min(i, SECTOR_TINTS.length - 1)] })), ...(m.cash ? [{ name: "현금", weight: m.cash.weight, color: "#cdd3da" }] : [])]
   return (
-    <section aria-labelledby="easy-sector">
+    <section aria-labelledby="easy-sector" data-tour="easy-sector">
       <h2 id="easy-sector" className="easy-display">{many ? <>여러 분야에<br /><em>나눠 담겨 있어요.</em></> : <>돈의 {pct0(top.weight)}가<br /><em>{top.name} 회사에 몰려 있어요.</em></>}</h2>
       <div className="mt-10 flex h-14 overflow-hidden rounded-2xl" aria-hidden>
         {rows.map((x) => <span key={x.name} style={{ width: `${x.weight * 100}%`, background: x.color }} />)}
@@ -197,7 +197,7 @@ function Contrib({ m }: { m: EasyModel }) {
     </li>
   )
   return (
-    <section aria-labelledby="easy-contrib">
+    <section aria-labelledby="easy-contrib" data-tour="easy-contrib">
       <h2 id="easy-contrib" className="easy-display"><em>{c.top[0].name} 주식이</em><br />가장 많이 벌어 줬어요.</h2>
       <p className={`mt-10 ${LEAD}`}>전체 수익 <span className={INK}>{pctSigned(m.total)}</span> 가운데,</p>
       <ul aria-label="수익에 많이 보탠 회사" className="mt-3 max-w-5xl">
@@ -272,7 +272,7 @@ function Holdings({ m }: { m: EasyModel }) {
 function How({ m }: { m: EasyModel }) {
   if (!m.how && m.steps.length < 2) return null
   return (
-    <section aria-labelledby="easy-how">
+    <section aria-labelledby="easy-how" data-tour="easy-how">
       <h2 id="easy-how" className="easy-display">이런 순서로<br /><em>회사를 골랐어요.</em></h2>
       {m.steps.length >= 2 && (
         <ol aria-label="회사를 고른 순서" className="mt-10 flex flex-wrap items-end gap-x-8 gap-y-6">

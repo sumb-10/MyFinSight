@@ -48,21 +48,24 @@ const tour = async () => {  // 예시 리포트가 다 그려진 뒤의 첫 단�
 }
 
 describe("예시 리포트 둘러보기 · 첫 화면 용어 (2026-12-01)", () => {
-  it("8단계: 화면 고르기 → 리포트 제목 → 선택된 전략 → 과거 투자 결과 → …, 모두 합니다체", () => {
-    expect(TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "report-title", "verdict", "past", "term-help", "allocation-list", "details", "paper-start"])
-    for (const s of TOUR_STEPS) expect(s.body, s.title).toMatch(/니다\.$/)
+  it("첫 화면을 한 부분씩 비춘다: 14단계, 모두 합니다체, 본문은 짧은 문장 두 개까지", () => {
+    expect(TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "report-title", "verdict-name", "verdict", "past-chart", "past-return", "past-mdd", "past-reading", "term-help", "alloc-base", "allocation-list", "alloc-note", "details", "paper-start"])
+    for (const s of [...TOUR_STEPS, ...BEGINNER_TOUR_STEPS]) {
+      expect(s.body, s.title).toMatch(/니다\.$/)
+      expect(s.body.split(/(?<=\.)\s+/).length, s.title).toBeLessThanOrEqual(2)  // 한 번에 다 설명하지 않는다
+    }
   })
 
   it("첫 화면 단계는 그 자리의 헷갈리는 낱말을 풀어 준다", () => {
-    const body = (t: string) => TOUR_STEPS.find((s) => s.target === t)!.body
-    expect(body("report-title")).toMatch(/모멘텀/)
-    expect(body("verdict")).toMatch(/동일비중/)
-    expect(body("verdict")).toMatch(/낙폭 맞춤안/)
-    expect(body("past")).toMatch(/SPY 매수보유/)
-    expect(body("past")).toMatch(/CAGR/)
-    expect(body("past")).toMatch(/최대낙폭/)
-    expect(body("allocation-list")).toMatch(/환율/)
-    expect(body("allocation-list")).toMatch(/남는 현금/)
+    const step = (t: string) => TOUR_STEPS.find((s) => s.target === t)!
+    expect(step("report-title").body).toMatch(/모멘텀/)
+    expect(step("verdict-name").body).toMatch(/동일비중/)
+    expect(step("verdict").body).toMatch(/낙폭 맞춤안/)
+    expect(step("past-chart").body).toMatch(/SPY 매수보유/)
+    expect(step("past-return").body).toMatch(/CAGR/)
+    expect(step("past-mdd").title).toBe("최대낙폭")
+    expect(step("alloc-base").body).toMatch(/환율/)
+    expect(step("alloc-note").body).toMatch(/매수 후 남는 현금/)
   })
 
   it("예시 리포트 제목에 고른 기준(모멘텀)이 보이고, 직접 바꾼 이름은 그대로 둔다", async () => {
@@ -83,9 +86,8 @@ describe("왕초보용 둘러보기 (2026-12-01)", () => {
     return s
   }
 
-  it("6단계, 합니다체", () => {
-    expect(BEGINNER_TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "easy-perf", "easy-risk", "easy-hold", "easy-alert", "easy-next"])
-    for (const s of BEGINNER_TOUR_STEPS) expect(s.body, s.title).toMatch(/니다\.$/)
+  it("왕초보용 화면의 구획을 위에서부터 하나씩 (11단계)", () => {
+    expect(BEGINNER_TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "easy-perf", "easy-money", "easy-year", "easy-risk", "easy-hold", "easy-sector", "easy-contrib", "easy-how", "easy-alert", "easy-next"])
   })
 
   it("왕초보 설정이 켜져 있으면 예시 리포트가 왕초보용으로 열리고 왕초보용 둘러보기 1단계부터 시작한다", async () => {
@@ -136,7 +138,7 @@ describe("예시 리포트 둘러보기", () => {
     expect(document.querySelector('[data-tour="orders"]')).toBeNull()
     const i = TOUR_STEPS.findIndex((s) => s.target === "allocation-list")
     for (let n = 0; n < i; n++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
-    expect(screen.getByRole("dialog", { name: TOUR_STEPS[i].title })).toHaveTextContent(/주식 수/)
+    expect(screen.getByRole("dialog", { name: TOUR_STEPS[i].title })).toHaveTextContent(/몇 주/)
     const list = document.querySelector<HTMLElement>('[data-tour="allocation-list"]')!
     expect(within(list).getByText("주식 수")).toBeInTheDocument()
     expect(within(within(list).getByRole("list", { name: "종목별 목표 배분액" })).getAllByText(/^[\d,.]+주$/).length).toBeGreaterThan(0)
@@ -146,7 +148,7 @@ describe("예시 리포트 둘러보기", () => {
     show()
     await tour()
     const i = TOUR_STEPS.findIndex((s) => s.target === "term-help")
-    expect(i).toBe(4)
+    expect(i).toBe(8)
     for (let n = 0; n < i; n++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
     expect(TOUR_STEPS[i].title).toBe("용어 설명")
     expect(TOUR_STEPS[i].also).toEqual(["glossary"])
