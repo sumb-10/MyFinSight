@@ -69,17 +69,17 @@ function leftCardHeight(steps: TourStep[], w: number): number {
 
 /** 설명 카드를 본문 왼쪽 빈 곳(사이드바 자리)에 고정한다. 강조 테두리만 단계마다 움직인다. 창이 좁아 공간이 없으면 null.
  *  fitHeight: 실제로 그려 잰 카드 높이 (가장 긴 설명이 딱 들어가는 높이). 아직 못 쟀으면 글자 수로 어림한다 */
-function dockStyle(steps: TourStep[], fitHeight?: number | null): { side: "dock-left"; css: React.CSSProperties } | null {
+function dockStyle(steps: TourStep[], fitHeight?: number | null, maxW = 300): { side: "dock-left"; css: React.CSSProperties } | null {
   // 단계마다 크기·자리가 바뀌지 않게 대상이 아니라 본문 내용의 왼쪽 끝(강조 테두리 바깥 끝 = 내용 - PAD - 4px) 기준으로 잰다.
   // 화면 왼쪽 끝 ~ 그 끝 사이 빈 곳의 가운데에 두어 카드 좌우 여백을 같게 한다 (폭은 최대 300px)
   const wrap = document.querySelector<HTMLElement>("main > div")
   const contentLeft = wrap ? wrap.getBoundingClientRect().left + parseFloat(getComputedStyle(wrap).paddingLeft || "0") - PAD - 4 : 0
   // 넓은 창에서 본문이 가운데로 모여 사이드바와 본문 사이에 빈 곳이 넉넉하면, 사이드바 오른쪽 끝 ~ 본문 왼쪽 끝 사이 정가운데에 둔다
   const side = document.querySelector<HTMLElement>("aside")?.getBoundingClientRect().right ?? 0
-  const gapW = Math.min(300, contentLeft - side - 16 * 2)
+  const gapW = Math.min(maxW, contentLeft - side - 16 * 2)
   const inGap = side > 0 && gapW >= LEFT_MIN_W
   const from = inGap ? side : 0
-  const w = inGap ? gapW : Math.min(300, contentLeft - 16 * 2)  // 좌우 여백 16px씩
+  const w = inGap ? gapW : Math.min(maxW, contentLeft - 16 * 2)  // 좌우 여백 16px씩
   if (w < LEFT_MIN_W) return null  // 창이 좁아 사이드바가 없을 때
   const left = from + (contentLeft - from - w) / 2, height = fitHeight ?? leftCardHeight(steps, w)
   // 홈 둘러보기는 1단계에서 왼쪽 메뉴를 비추므로, 카드를 처음부터 끝까지 메뉴 아래 같은 자리에 둔다 (가능한 한 세로 가운데)
@@ -287,9 +287,33 @@ function Demo({ step, box }: { step: TourStep; box: Box | null }) {
 /** 코치마크: 대상 요소를 스포트라이트로 비추고, 설명 카드(제목·설명·이전/다음/건너뛰기·n/전체)를 본문 왼쪽 빈 곳에 고정해 띄운다 (공간이 없으면 대상 옆 말풍선).
  *  입력 칸·버튼 단계에서는 글자 치기·누르기 시연을 겹쳐 보여 준다.
  *  떠 있는 동안 페이지는 고정되고, 화면 이동은 이전/다음(그리고 닫기)으로만 일어난다. ESC 로 닫고, 단계가 바뀌면 카드의 주 버튼으로 포커스를 옮기며, Tab 은 카드 안에서만 돈다. */
-export function Coachmark({ steps, index, onPrev, onNext, onClose }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void }) {
+/** 왼쪽 고정 카드가 room 폭을 갖도록 본문을 오른쪽으로 밀 만큼(px). 이미 자리가 있거나, 밀면 본문이 900px 보다 좁아지면 0 (좁은 창은 기본 배치) */
+export function roomShift(room: number, contentLeft: number, vw: number): number {
+  const need = Math.ceil(room + 16 * 2 - contentLeft)
+  return need > 0 && vw - contentLeft - need >= 900 ? need : 0
+}
+
+/** 둘러보기 동안 본문을 밀어 왼쪽 카드 자리를 넓힌다 (사이드바는 어두운 막 아래라 가려도 된다). 끝나면 되돌린다. index.css 의 html.tour-room */
+function useRoom(room: number | undefined) {
+  useLayoutEffect(() => {
+    if (!room) return
+    const wrap = document.querySelector<HTMLElement>("main > div")
+    if (!wrap) return
+    const contentLeft = wrap.getBoundingClientRect().left + parseFloat(getComputedStyle(wrap).paddingLeft || "0") - PAD - 4
+    const shift = roomShift(room, contentLeft, window.innerWidth)
+    if (!shift) return
+    const html = document.documentElement
+    html.style.setProperty("--tour-room", `${shift}px`); html.classList.add("tour-room")
+    return () => { html.classList.remove("tour-room"); html.style.removeProperty("--tour-room") }
+  }, [room])
+}
+
+/** room: 왼쪽 고정 카드의 폭 (주면 본문을 밀어 그 폭을 만든다. 없으면 300px 안에서 남는 자리만큼).
+ *  choice: 마지막 단계에 붙일 갈림 버튼 (예: 왕초보용 둘러보기 → 「고급 리포트 둘러보기」). 그 단계의 「마치기」는 보조 버튼이 된다. */
+export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void; room?: number; choice?: { label: string; onClick: () => void } }) {
   const step = steps[index]
   const last = index === steps.length - 1
+  useRoom(room)
   const [box, setBox] = useState<Box | null>(null)
   const [extra, setExtra] = useState<Box[]>([])  // 함께 비추는 요소들 (step.also)
   const pop = useRef<HTMLDivElement>(null)
@@ -416,7 +440,7 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose }: { steps: To
   // 카드 높이 재기: 모든 단계의 카드를 보이지 않게 같은 폭으로 그려, 가장 긴 것의 높이를 쓴다 (글자 수 어림은 아래 빈 곳이 생겼다)
   const ghosts = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<{ w: number; h: number } | null>(null)
-  const guess = dockStyle(steps)
+  const guess = dockStyle(steps, null, room ?? 300)
   const dockW = guess ? Number(guess.css.width) : 0
   useLayoutEffect(() => {
     const g = ghosts.current
@@ -424,7 +448,7 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose }: { steps: To
     const h = Math.max(...Array.from(g.children).map((c) => (c as HTMLElement).offsetHeight))
     if (h > 0 && (fit?.w !== dockW || fit?.h !== h)) setFit({ w: dockW, h })
   }, [dockW, steps, fit])
-  const docked = guess && fit?.w === dockW ? dockStyle(steps, fit.h) : guess
+  const docked = guess && fit?.w === dockW ? dockStyle(steps, fit.h, room ?? 300) : guess
   const style = docked ?? popoverStyle(box, step.placement, window.innerWidth, window.innerHeight)
 
   return (
@@ -463,11 +487,22 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose }: { steps: To
         <h2 id="tour-title" className="mt-1 text-base font-bold text-slate-950">{step.title}</h2>
         <p id="tour-body" className="mt-2 text-justify text-sm leading-6 text-slate-700 [word-break:break-all]">{step.body}</p>
         <div className={`flex items-center justify-between gap-2 ${docked ? "mt-auto pt-4" : "mt-4"}`}>
-          <button type="button" onClick={onClose} className="whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">건너뛰기</button>
-          <div className="flex gap-1.5">
-            <button type="button" onClick={onPrev} disabled={index === 0} className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-500">이전</button>
-            <button ref={primary} type="button" onClick={onNext} className="whitespace-nowrap rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500">{last ? "마치기" : "다음"}</button>
-          </div>
+          {last && choice
+            ? <>
+                {/* 갈림 단계: 「마치기」(여기서 끝) 와 choice(이어서 둘러보기) 중 고른다. 건너뛰기는 마치기와 같아 두지 않는다 */}
+                <button type="button" onClick={onPrev} className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">이전</button>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={onNext} className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">마치기</button>
+                  <button ref={primary} type="button" onClick={choice.onClick} className="whitespace-nowrap rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500">{choice.label}</button>
+                </div>
+              </>
+            : <>
+                <button type="button" onClick={onClose} className="whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">건너뛰기</button>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={onPrev} disabled={index === 0} className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-500">이전</button>
+                  <button ref={primary} type="button" onClick={onNext} className="whitespace-nowrap rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500">{last ? "마치기" : "다음"}</button>
+                </div>
+              </>}
         </div>
       </div>
     </div>

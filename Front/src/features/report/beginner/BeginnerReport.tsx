@@ -7,10 +7,10 @@ import { EasyChart } from "./EasyChart"
 import { EASY_BLUE, easyModel, fromMillion, pctAbs, pctSigned, type EasyModel, type EasySeries } from "./easyData"
 import "./beginner.css"
 
-// 왕초보용 리포트 화면 (2026-11-28). 원래 리포트와 같은 서버 문서를 쉬운 말과 큰 그림으로 다시 보여 준다:
+// 왕초보용 리포트 화면 (2026-11-28). 고급 리포트와 같은 서버 문서를 쉬운 말과 큰 그림으로 다시 보여 준다:
 // 얼마나 올랐나(그래프 · 비교 대상 · 100만원 예시) → 넣은 돈과 불어난 돈 → 해마다의 수익 → 가장 크게 떨어진 때 → 어떤 회사에 얼마씩 → 한 분야에 몰렸나 → 누가 벌어 줬나
 // → 어떻게 골랐나 → 미리 알아둘 점 → 다음에 할 일.
-// 연환산·Sharpe·뉴스 반영 구성·조건 점검 표·리밸런싱 기록·근거 번호는 뺐다 — 오른쪽 위 토글의 「원래 리포트」에 그대로 있다.
+// 연환산·Sharpe·뉴스 반영 구성·조건 점검 표·리밸런싱 기록·근거 번호는 뺐다 — 오른쪽 위 토글의 「고급 리포트」에 그대로 있다.
 // 숫자와 문장은 서버 값 그대로다 (easyData.ts).
 
 export type ReportViewMode = "easy" | "full"
@@ -19,7 +19,7 @@ export type ReportViewMode = "easy" | "full"
 export function ViewToggle({ value, onChange }: { value: ReportViewMode; onChange: (v: ReportViewMode) => void }) {
   return (
     <div role="radiogroup" aria-label="리포트 화면" data-tour="view-toggle" className="inline-flex shrink-0 rounded-full bg-[#e3e7eb] p-1">
-      {([["easy", "왕초보용"], ["full", "원래 리포트"]] as const).map(([v, label]) => (
+      {([["easy", "왕초보용"], ["full", "고급 리포트"]] as const).map(([v, label]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
           className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${value === v ? "bg-[#191c20] text-white" : "text-slate-600 hover:text-slate-950"}`}>{label}</button>
       ))}
@@ -68,12 +68,15 @@ function Performance({ m }: { m: EasyModel }) {
   const b = m.bench
   const line2 = !up ? `${pctAbs(m.total)} 떨어졌어요.` : b ? (m.total >= b.total ? `${b.name}보다 더 올랐어요.` : `${b.name}보다 덜 올랐어요.`) : `${pctAbs(m.total)} 올랐어요.`
   return (
-    <section aria-labelledby="easy-perf" data-tour="easy-perf">
+    <section aria-labelledby="easy-perf">
+      <div data-tour="easy-perf">
       <div className="flex items-end justify-between gap-8">
         <h2 id="easy-perf" className="easy-display">내 전략은 {m.periodText} 동안<br /><em>{line2}</em></h2>
         <Pills series={m.series} />
       </div>
       <div className="mt-4"><EasyChart draw dates={m.dates} series={m.series} label={`누적 수익률 그래프: ${m.series.filter((s) => s.last !== null).map((s) => `${s.name} ${pctSigned(s.last as number)}`).join(", ")}`} /></div>
+      </div>
+      <div data-tour="easy-perf-nums">{/* 둘러보기: 그래프와 아래 숫자를 따로 비춘다 (한 구획이 화면보다 길었다, 2026-12-01) */}
       <p className={`mt-12 ${LEAD}`}>지난 <span className={INK}>{m.periodText} 동안 투자</span>했다면,</p>
       <dl className="mt-5 flex flex-wrap gap-x-16 gap-y-8">
         <Stat name="내 전략은" value={pctSigned(m.total)} color={EASY_BLUE} />
@@ -81,6 +84,7 @@ function Performance({ m }: { m: EasyModel }) {
         <Stat name="100만원을 넣었다면" value={fromMillion(m.total)} color="#191c20" />
       </dl>
       <p className={`mt-9 ${BODY}`}>과거의 실제 주가로 계산한 결과예요.{m.yearly !== null && m.yearly > 0 ? ` 1년에 평균 ${pctAbs(m.yearly)}씩 오른 셈이에요.` : m.yearly !== null && m.yearly < 0 ? ` 1년에 평균 ${pctAbs(m.yearly)}씩 떨어진 셈이에요.` : ""}{b ? ` ${eun(b.name)} 같은 날 같은 돈을 넣고 그대로 뒀을 때의 결과예요.` : ""}</p>
+      </div>
     </section>
   )
 }
@@ -215,9 +219,12 @@ function Risk({ m }: { m: EasyModel }) {
   const mine = m.series.find((s) => s.mine)
   const marks = d.peakIdx !== null && d.troughIdx !== null && mine ? { peakIdx: d.peakIdx, troughIdx: d.troughIdx } : null
   return (
-    <section aria-labelledby="easy-risk" data-tour="easy-risk">
+    <section aria-labelledby="easy-risk">
+      <div data-tour="easy-risk">
       <h2 id="easy-risk" className="easy-display">가장 크게 떨어졌을 때는<br /><em>{pctAbs(d.mdd)}까지 내려갔어요.</em></h2>
       {marks && mine && <div className="mt-6"><EasyChart dates={m.dates} series={[mine]} drop={marks} label={`가장 크게 떨어진 구간 그래프: ${m.dates[marks.peakIdx]} 부터 ${m.dates[marks.troughIdx]} 까지 ${pctAbs(d.mdd)} 하락`} /></div>}
+      </div>
+      <div data-tour="easy-risk-nums">{/* 둘러보기: 그래프와 아래 숫자를 따로 비춘다 (한 구획이 화면보다 길었다, 2026-12-01) */}
       <p className={`mt-12 ${LEAD}`}>가장 크게 <span className={INK}>떨어진 폭</span>을 견주면,</p>
       <dl className="mt-5 flex flex-wrap gap-x-16 gap-y-8">
         <Stat name="내 전략은" value={`−${pctAbs(d.mdd)}`} color={EASY_BLUE} />
@@ -225,13 +232,14 @@ function Risk({ m }: { m: EasyModel }) {
         {d.tolerance !== null && <Stat name="내가 견딜 수 있다고 한 폭은" value={`−${pctAbs(d.tolerance)}`} color="#191c20" />}
       </dl>
       <p className={`mt-9 ${BODY}`}>100만원이었던 돈이 한때 {fromMillion(-d.mdd)}까지 줄었던 셈이에요.{d.over === true ? " 내가 견딜 수 있다고 답한 것보다 더 크게 떨어졌어요." : d.over === false ? " 내가 견딜 수 있다고 답한 범위 안이었어요." : ""}</p>
+      </div>
     </section>
   )
 }
 
 function Holdings({ m }: { m: EasyModel }) {
   if (!m.holdings.length) return null
-  // 색: 범주 색 8개를 차례로 돌려 쓴다 (원래 리포트의 종목 색은 9번째부터 회색이라, 회사가 많으면 막대의 절반이 회색 한 덩어리로 보였다)
+  // 색: 범주 색 8개를 차례로 돌려 쓴다 (고급 리포트의 종목 색은 9번째부터 회색이라, 회사가 많으면 막대의 절반이 회색 한 덩어리로 보였다)
   const colorOf = new Map(m.holdings.map((h, i) => [h.ticker, PALETTE[i % PALETTE.length]]))
   const holdingColor = (t: string) => colorOf.get(t) ?? "#cdd3da"
   const base = m.baseText ? `${m.baseNote ? `${m.baseNote} ` : ""}${eul(m.baseText)}` : "투자금을"
@@ -305,10 +313,10 @@ function Alerts({ m }: { m: EasyModel }) {
 function Next({ m, canPaper, readOnly, onStartPaper, onFull }: { m: EasyModel; canPaper: boolean; readOnly: boolean; onStartPaper: () => void; onFull: () => void }) {
   return (
     <section aria-labelledby="easy-next" data-tour="easy-next">
-      <h2 id="easy-next" className="easy-display">{canPaper ? <>실제 돈을 넣기 전에<br /><em>모의투자로 연습할 수 있어요.</em></> : <>더 자세한 내용은<br /><em>원래 리포트에 있어요.</em></>}</h2>
+      <h2 id="easy-next" className="easy-display">{canPaper ? <>실제 돈을 넣기 전에<br /><em>모의투자로 연습할 수 있어요.</em></> : <>더 자세한 내용은<br /><em>고급 리포트에 있어요.</em></>}</h2>
       <div className="mt-8 flex flex-wrap gap-3">
         {canPaper && <span title={readOnly ? "둘러보기 중에는 실행되지 않습니다" : undefined}><Button onClick={onStartPaper} disabled={readOnly}><Activity className="size-4" />모의투자 시작</Button></span>}
-        <Button variant="secondary" onClick={onFull}>원래 리포트 보기</Button>
+        <Button variant="secondary" onClick={onFull}>고급 리포트 보기</Button>
       </div>
       {m.next.length > 0 && (
         <>
@@ -325,7 +333,7 @@ function Next({ m, canPaper, readOnly, onStartPaper, onFull }: { m: EasyModel; c
 /** 왕초보용 화면을 만들 수 있는 리포트인가 (요약과 그래프 계열이 있는 문서). */
 export const canShowEasy = (doc: ReportDoc) => { const m = easyModel(doc); return !!m && m.total !== null }
 
-/** readOnly: 예시 리포트 둘러보기. 「모의투자 시작」을 보여 주되 누를 수 없게 한다 (원래 리포트 머리의 단추와 같게) */
+/** readOnly: 예시 리포트 둘러보기. 「모의투자 시작」을 보여 주되 누를 수 없게 한다 (고급 리포트 머리의 단추와 같게) */
 export function BeginnerReport({ doc, canPaper, readOnly = false, onStartPaper, onFull }: { doc: ReportDoc; canPaper: boolean; readOnly?: boolean; onStartPaper: () => void; onFull: () => void }) {
   const m = useMemo(() => easyModel(doc), [doc])
   if (!m) return null

@@ -6,7 +6,7 @@ import { InfoTip } from "./inputs"
 
 // 왕초보용 화면 설정 (2026-11-28). 켜면 투자 리포트를 왕초보용 화면으로 먼저 보여 준다.
 // 값은 투자조건(프로필)에 beginner_view 로 저장한다. 화면 설정이라 분석 요청·계산에는 들어가지 않는다.
-// 리포트 화면(features/report/ReportDetail)이 isBeginnerView 로 처음 화면을 고른다: 켜져 있으면 왕초보용(features/report/beginner), 아니면 원래 리포트. 리포트 안의 토글은 이 값을 바꾸지 않는다.
+// 리포트 화면(features/report/ReportDetail)이 isBeginnerView 로 처음 화면을 고른다: 켜져 있으면 왕초보용(features/report/beginner), 아니면 고급 리포트. 리포트 안의 토글은 이 값을 바꾸지 않는다.
 // 대화형 설정은 첫 질문으로 묻고(서버 profile_chat.py · 목업 profileChat.ts), 여기 카드는 저장된 투자조건 화면과 4단계 폼 맨 위에 둔다.
 
 export const BEGINNER_TITLE = "왕초보용 화면"

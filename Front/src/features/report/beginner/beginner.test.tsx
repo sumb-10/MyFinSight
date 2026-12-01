@@ -8,7 +8,7 @@ import { ReportDetail } from "../ReportDetail"
 import { BeginnerReport } from "./BeginnerReport"
 import { benchShort, easyModel, fromMillion, pctAbs, pctSigned, periodText, roughWon } from "./easyData"
 
-// 왕초보용 리포트 화면 (2026-11-28): 원래 리포트와 같은 서버 값을 쉬운 말로 보여 주는지, 오른쪽 위 토글로 오가는지, 처음 화면이 투자조건 설정을 따르는지.
+// 왕초보용 리포트 화면 (2026-11-28): 고급 리포트와 같은 서버 값을 쉬운 말로 보여 주는지, 오른쪽 위 토글로 오가는지, 처음 화면이 투자조건 설정을 따르는지.
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn()
@@ -138,7 +138,7 @@ describe("왕초보용 화면 · 구획", () => {
     expect(screen.getByRole("img", { name: /가장 크게 떨어진 구간 그래프: 2024-04-29 부터 2024-10-08 까지 27\.2% 하락/ })).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/CAGR|Sharpe|최대낙폭|MDD|Black-Litterman|walk-forward|리밸런싱|%p|\[fin:|\[calc:/)
   })
-  it("손실이 났으면 떨어졌다고 쓰고, 비교 대상보다 덜 올랐으면 덜 올랐다고 쓴다. 모의투자를 못 하면 원래 리포트로 안내한다", () => {
+  it("손실이 났으면 떨어졌다고 쓰고, 비교 대상보다 덜 올랐으면 덜 올랐다고 쓴다. 모의투자를 못 하면 고급 리포트로 안내한다", () => {
     const down = doc()
     down.datasets.series.equal_weight.index = [100, 90, 60, 70, 81]
     const a = render(<BeginnerReport doc={down} canPaper={false} onStartPaper={() => {}} onFull={() => {}} />)
@@ -147,7 +147,7 @@ describe("왕초보용 화면 · 구획", () => {
     a.rerender(<BeginnerReport doc={{ ...down }} canPaper={false} onStartPaper={() => {}} onFull={() => {}} />)
     expect(screen.getAllByRole("heading", { level: 2 })[1].textContent).toBe("넣은 돈 196만원이154만원으로 줄었어요.")
     expect(screen.getByText("100만원을 넣었다면").nextElementSibling?.textContent).toBe("81만원")
-    expect(screen.getByRole("heading", { level: 2, name: /더 자세한 내용은\s*원래 리포트에 있어요/ })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 2, name: /더 자세한 내용은\s*고급 리포트에 있어요/ })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /모의투자 시작/ })).toBeNull()
     a.unmount()
     const less = doc()
@@ -157,10 +157,10 @@ describe("왕초보용 화면 · 구획", () => {
   })
 })
 
-describe("리포트 화면 · 왕초보용 ↔ 원래 리포트", () => {
-  it("오른쪽 위 토글로 오간다. 투자조건 설정이 없으면 원래 리포트로 시작한다", async () => {
+describe("리포트 화면 · 왕초보용 ↔ 고급 리포트", () => {
+  it("오른쪽 위 토글로 오간다. 투자조건 설정이 없으면 고급 리포트로 시작한다", async () => {
     show(doc())
-    expect(await radio("원래 리포트")).toHaveAttribute("aria-checked", "true")
+    expect(await radio("고급 리포트")).toHaveAttribute("aria-checked", "true")
     expect(screen.getByRole("heading", { level: 2, name: "자세한 분석" })).toBeInTheDocument()
     fireEvent.click(await radio("왕초보용"))
     expect(await screen.findByRole("heading", { level: 2, name: /내 전략은 3년 동안/ })).toBeInTheDocument()
@@ -168,9 +168,9 @@ describe("리포트 화면 · 왕초보용 ↔ 원래 리포트", () => {
     expect(screen.getByRole("heading", { level: 1, name: "반도체 · 퀄리티 전략" })).toBeInTheDocument()   // 머리말과 버튼은 그대로
     expect(screen.getAllByRole("button", { name: /모의투자 시작/ }).length).toBe(2)
     expect(screen.getByText("면책 문구")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "원래 리포트 보기" }))
+    fireEvent.click(screen.getByRole("button", { name: "고급 리포트 보기" }))
     expect(await screen.findByRole("heading", { level: 2, name: "자세한 분석" })).toBeInTheDocument()
-    expect(await radio("원래 리포트")).toHaveAttribute("aria-checked", "true")
+    expect(await radio("고급 리포트")).toHaveAttribute("aria-checked", "true")
   })
   it("둘러보기(읽기 전용)에도 토글이 있고, 왕초보용 화면의 모의투자 단추는 막힌다", async () => {
     const onView = vi.fn()
@@ -181,9 +181,9 @@ describe("리포트 화면 · 왕초보용 ↔ 원래 리포트", () => {
     const papers = screen.getAllByRole("button", { name: /모의투자 시작/ })
     expect(papers).toHaveLength(2)  // 머리의 단추 + 왕초보 화면 단추
     for (const b of papers) expect(b).toBeDisabled()
-    for (const t of ["report-title", "view-toggle", "easy-perf", "easy-risk", "easy-hold", "easy-alert", "easy-next"]) expect(document.querySelector(`[data-tour="${t}"]`), t).not.toBeNull()
+    for (const t of ["report-title", "view-toggle", "easy-perf", "easy-perf-nums", "easy-risk", "easy-risk-nums", "easy-hold", "easy-alert", "easy-next"]) expect(document.querySelector(`[data-tour="${t}"]`), t).not.toBeNull()
   })
-  it("투자조건에서 왕초보용 화면을 켰으면 왕초보용으로 시작하고, 주소가 섹션을 가리키면 원래 리포트로 연다", async () => {
+  it("투자조건에서 왕초보용 화면을 켰으면 왕초보용으로 시작하고, 주소가 섹션을 가리키면 고급 리포트로 연다", async () => {
     const s = new MockService({ latencyMs: 0, persist: false })
     const { version: _v, created_at: _c, ...base } = await s.getProfileVersion(1)
     await s.saveProfile({ ...base, beginner_view: true, note: "왕초보용 화면 켬" })
@@ -191,11 +191,11 @@ describe("리포트 화면 · 왕초보용 ↔ 원래 리포트", () => {
     const first = render(<Providers service={s}><ReportDetail reportId="mock_rep_normal" /></Providers>)
     expect(await radio("왕초보용")).toHaveAttribute("aria-checked", "true")
     expect(screen.getByRole("heading", { level: 2, name: /내 전략은/ })).toBeInTheDocument()
-    fireEvent.click(await radio("원래 리포트"))   // 토글은 이 화면만 바꾸고 투자조건 설정은 그대로
+    fireEvent.click(await radio("고급 리포트"))   // 토글은 이 화면만 바꾸고 투자조건 설정은 그대로
     await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "자세한 분석" })).toBeInTheDocument())
     expect((await s.getProfile())?.profile.beginner_view).toBe(true)
     first.unmount()
     render(<Providers service={s}><ReportDetail reportId="mock_rep_normal" sec="performance" /></Providers>)
-    expect(await radio("원래 리포트")).toHaveAttribute("aria-checked", "true")
+    expect(await radio("고급 리포트")).toHaveAttribute("aria-checked", "true")
   })
 })
