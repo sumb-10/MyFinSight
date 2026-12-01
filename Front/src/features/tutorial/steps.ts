@@ -19,7 +19,7 @@ export interface TourStep { target: string; title: string; body: string; placeme
 export const BEGINNER_TOUR_STEPS: TourStep[] = [
   { target: "view-toggle", title: "왕초보용 화면", body: "어려운 용어 없이 결과를 쉽게 정리한 화면입니다. 자세한 수치는 오른쪽 위 「고급 리포트」에서 볼 수 있습니다." },
   // 「얼마나 올랐나」 · 「가장 크게 떨어진 때」 구획은 화면보다 길어 그래프와 아래 숫자를 두 단계로 나눠 비춘다 (2026-12-01 사용자 요청)
-  { target: "easy-perf", title: "수익률 그래프", body: "이 전략으로 투자했다면 수익률이 어떻게 변했을지 보여 줍니다. 주황 선 S&P 500은 비교용으로, 미국 대표 기업 500곳에 골고루 투자한 경우입니다." },
+  { target: "easy-perf", play: true, title: "수익률 그래프", body: "이 전략으로 투자했다면 수익률이 어떻게 변했을지 보여 줍니다. 주황 선 S&P 500은 비교용으로, 미국 대표 기업 500곳에 골고루 투자한 경우입니다." },
   { target: "easy-perf-nums", title: "최종 수익률", body: "투자 기간 전체의 수익률입니다. 100만원을 투자했다면 지금 얼마가 됐을지도 함께 보여 줍니다." },
   { target: "easy-money", title: "투자 원금과 수익", body: "회색 선 「넣은 돈」은 내가 투자한 원금, 파란 선 「불어난 돈」은 원금의 현재 가치입니다. 두 선의 차이가 수익입니다." },
   { target: "easy-year", title: "연도별 수익률", body: "해마다 몇 % 오르거나 내렸는지 막대로 보여 줍니다. 0 아래로 내려간 막대는 손실이 난 해입니다." },

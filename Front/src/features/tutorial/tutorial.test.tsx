@@ -130,11 +130,12 @@ describe("왕초보용 둘러보기 (2026-12-01)", () => {
     expect(screen.getByRole("radio", { name: "왕초보용" })).toHaveAttribute("aria-checked", "true")
   }, 20000)
 
-  it("「최대 하락 구간」 단계에서만 그래프의 하락 장면을 재생하고(data-tour-play), 다음 단계로 가면 끈다", async () => {
+  it("그래프 장면은 「수익률 그래프」(선 다시 그리기) · 「최대 하락 구간」(하락 장면)에서만 재생하고(data-tour-play), 다음 단계로 가면 끈다", async () => {
     show()
     await beginnerTour()
-    const i = BEGINNER_TOUR_STEPS.findIndex((s) => s.play)
-    expect(BEGINNER_TOUR_STEPS[i].target).toBe("easy-risk")
+    expect(BEGINNER_TOUR_STEPS.filter((s) => s.play).map((s) => s.target)).toEqual(["easy-perf", "easy-risk"])
+    expect(document.querySelector('[data-tour="easy-perf"] .easy-replay')).not.toBeNull()  // 사본은 늘 그려져 있되 재생 표시가 없으면 보이지 않는다
+    const i = BEGINNER_TOUR_STEPS.findIndex((s) => s.target === "easy-risk")
     const risk = document.querySelector<HTMLElement>('[data-tour="easy-risk"]')!
     expect(risk.querySelector(".easy-drop-play")).not.toBeNull()  // 장면은 늘 그려져 있되 재생 표시가 없으면 보이지 않는다 (beginner.css)
     expect(risk).not.toHaveAttribute("data-tour-play")

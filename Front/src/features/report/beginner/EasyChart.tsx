@@ -76,7 +76,7 @@ export function EasyChart({ dates, series, drop, dropLabel, label, draw = false,
   const badge = tr && dropLabel ? (() => { const w = 20 + dropLabel.length * 13, right = tr.x + 18 + w <= W; return { x: right ? tr.x + 18 : tr.x - 18 - w, y: tr.y - 2, w } })() : null
 
   return (
-    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className={`block h-auto w-full select-none ${draw ? "easy-draw" : ""}`} onPointerMove={move} onPointerLeave={() => setHover(null)}>
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className={`block h-auto w-full select-none ${draw ? "easy-draw" : ""} ${drop ? "" : "easy-has-replay"}`} onPointerMove={move} onPointerLeave={() => setHover(null)}>
       <line x1={pad.l} x2={W - pad.r} y1={g.y(0)} y2={g.y(0)} stroke={GUIDE} strokeDasharray="2 6" strokeLinecap="round" />
       <text x={drop ? W - pad.r : W - pad.r + 14} y={bottom + 34} fontSize="15" fill={SUB} textAnchor={drop ? "end" : "start"}>{ym(dates[n - 1])}</text>
       <text x={pad.l} y={bottom + 34} fontSize="15" fill={SUB}>{ym(dates[0])}</text>
@@ -105,6 +105,22 @@ export function EasyChart({ dates, series, drop, dropLabel, label, draw = false,
               <text x={tx} y={bottom + 102} fontSize="14" fill={SUB} textAnchor={anchor} style={{ fontVariantNumeric: "tabular-nums" }}>{ymd(p.d)}</text>
             </g>
           ))}
+        </g>
+      )}
+
+      {/* 선 다시 그리기 (예시 리포트 둘러보기 전용, 2026-12-01): 선과 끝 값의 사본. 평소엔 보이지 않고, 둘러보기가 data-tour-play 를 붙이면
+          원래 선을 흐리게 하고 이 사본을 왼쪽부터 다시 그린다 (beginner.css). 원래 선의 첫 그리기 애니메이션을 다시 틀면 단계를 떠날 때도 다시 그려져 사본을 쓴다 */}
+      {!drop && (
+        <g className="easy-replay" aria-hidden pointerEvents="none">
+          {lines.map((s) => <path key={s.id} className="easy-replay-line" pathLength={1} d={g.path(s)} fill="none" stroke={s.color} strokeWidth={s.mine ? 4.5 : 3.5} strokeLinejoin="round" strokeLinecap="round" />)}
+          <g className="easy-replay-ends">
+            {g.ends.map(({ s, i, cy, ty }) => (
+              <g key={s.id}>
+                <circle cx={g.x(i)} cy={cy} r={s.mine ? 10 : 9} fill={s.color} />
+                <text x={g.x(i) + 20} y={ty + 8} fontSize={s.mine ? 25 : 21} fontWeight="800" fill={s.color} style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{format(s.values[i] as number)}</text>
+              </g>
+            ))}
+          </g>
         </g>
       )}
 
