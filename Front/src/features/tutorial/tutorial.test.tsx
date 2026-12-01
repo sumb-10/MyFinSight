@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TutorialScreen } from "./TutorialScreen"
-import { TOUR_STEPS } from "./steps"
+import { BEGINNER_TOUR_STEPS, TOUR_STEPS } from "./steps"
 import { loadTutorialDoc } from "./tutorialService"
 import { parseRoute, routePath } from "../../app/router"
 import { liftSticky, popoverStyle } from "./Coachmark"
-import { ServiceContext } from "../../app/providers"
+import { Providers, ServiceContext } from "../../app/providers"
+import { MockService } from "../../mocks/services/MockService"
 import type { AnalysisService } from "../../api/service"
 import { ReportList } from "../report/ReportList"
 import { EXAMPLE_ROW, resetExampleMemory, setExampleName } from "./exampleReport"
@@ -71,6 +72,39 @@ describe("예시 리포트 둘러보기 · 첫 화면 용어 (2026-12-01)", () =
     setExampleName("내 예시")
     render(<TutorialScreen load={loadTutorialDoc} startTour={false} />)
     expect(await screen.findByRole("heading", { level: 1 }, { timeout: 10000 })).toHaveTextContent("내 예시")
+  }, 20000)
+})
+
+describe("왕초보용 둘러보기 (2026-12-01)", () => {
+  const beginnerService = async () => {  // beginner.test.tsx 의 프로필 저장 방식과 같다
+    const s = new MockService({ latencyMs: 0, persist: false })
+    const { version: _v, created_at: _c, ...base } = await s.getProfileVersion(1)
+    await s.saveProfile({ ...base, beginner_view: true, note: "왕초보" })
+    return s
+  }
+
+  it("6단계, 합니다체", () => {
+    expect(BEGINNER_TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "easy-perf", "easy-risk", "easy-hold", "easy-alert", "easy-next"])
+    for (const s of BEGINNER_TOUR_STEPS) expect(s.body, s.title).toMatch(/니다\.$/)
+  })
+
+  it("왕초보 설정이 켜져 있으면 예시 리포트가 왕초보용으로 열리고 왕초보용 둘러보기 1단계부터 시작한다", async () => {
+    window.history.replaceState(null, "", "/?mock=1")
+    try {
+      render(<Providers service={await beginnerService()}><TutorialScreen load={loadTutorialDoc} /></Providers>)
+      const d = await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title }, { timeout: 10000 })  // 프로필이 늦게 와도 왕초보용 1단계
+      expect(d).toHaveTextContent(`1/${BEGINNER_TOUR_STEPS.length}`)
+      for (const s of BEGINNER_TOUR_STEPS) expect(document.querySelector(`[data-tour="${s.target}"]`), s.target).not.toBeNull()
+    } finally { window.history.replaceState(null, "", "/") }
+  }, 20000)
+
+  it("둘러보기를 닫고 화면을 바꾼 뒤 「처음부터 다시 보기」를 누르면 바뀐 화면의 둘러보기가 뜬다", async () => {
+    show()
+    await tour()
+    fireEvent.click(screen.getByRole("button", { name: "건너뛰기" }))
+    fireEvent.click(screen.getByRole("radio", { name: "왕초보용" }))
+    fireEvent.click(screen.getByRole("button", { name: "처음부터 다시 보기" }))
+    expect(await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title })).toHaveTextContent(`1/${BEGINNER_TOUR_STEPS.length}`)
   }, 20000)
 })
 

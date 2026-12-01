@@ -10,7 +10,8 @@ import { DeleteExampleDialog, RenameExampleDialog } from "./ExampleReportParts"
 import { useExample } from "./exampleReport"
 import type { GuideDestination } from "./GuidePrompt"
 import { recordGuide } from "./guideRecord"
-import { TOUR_STEPS } from "./steps"
+import { BEGINNER_TOUR_STEPS, TOUR_STEPS } from "./steps"
+import type { ReportViewMode } from "../report/beginner/BeginnerReport"
 import { createTutorialService, loadTutorialDoc, TUTORIAL_REPORT_ID } from "./tutorialService"
 
 /** 예시 리포트 화면. 두 가지로 연다.
@@ -25,6 +26,11 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
   const [done, setDone] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  // 지금 보이는 화면(ReportDetail 이 알려 줌)에 맞는 둘러보기. 화면이 바뀌면 그 둘러보기의 1단계부터 (2026-12-01).
+  // 둘러보기 중에는 어두운 막이 클릭을 받아 화면을 못 바꾸므로, 바뀌는 때는 프로필이 늦게 도착할 때와 둘러보기를 닫은 뒤뿐이다
+  const [view, setView] = useState<ReportViewMode | null>(null)
+  const steps = view === "easy" ? BEGINNER_TOUR_STEPS : TOUR_STEPS
+  useEffect(() => { setStep(0) }, [view])
   const ex = useExample()
   useEffect(() => {
     let alive = true
@@ -34,7 +40,7 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
   const svc = useMemo(() => (doc ? createTutorialService(doc) : null), [doc])
   useEffect(() => { if (startTour) recordGuide("seen") }, [startTour])  // 둘러보기를 시작하면 「본 것」: 안내 창을 다시 띄우지 않는다
   const close = useCallback(() => { setTouring(false); setDone(true); if (after) navigate(after) }, [after])  // 마치기·건너뛰기·Esc 모두. 돌아갈 곳이 있으면 바로 이동
-  const next = useCallback(() => { if (step >= TOUR_STEPS.length - 1) close(); else setStep((s) => s + 1) }, [step, close])
+  const next = useCallback(() => { if (step >= steps.length - 1) close(); else setStep((s) => s + 1) }, [step, steps, close])
   const prev = useCallback(() => setStep((s) => Math.max(0, s - 1)), [])
   const restart = () => { recordGuide("seen"); setStep(0); setDone(false); setTouring(true); window.scrollTo?.({ top: 0 }) }
   const extraMenu = useMemo(() => (startTour ? [] : [{ label: "이름 바꾸기", icon: Pencil, onClick: () => setRenaming(true) }, { label: "리포트 삭제", icon: Trash2, onClick: () => setRemoving(true), danger: true }]), [startTour])
@@ -58,9 +64,9 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
         </div>
       )}
       <ServiceContext.Provider value={svc}>
-        <ReportDetail reportId={TUTORIAL_REPORT_ID} readOnly extraMenu={extraMenu} title={ex.name} />
+        <ReportDetail reportId={TUTORIAL_REPORT_ID} readOnly extraMenu={extraMenu} title={ex.name} onViewChange={setView} />
       </ServiceContext.Provider>
-      {touring && <Coachmark steps={TOUR_STEPS} index={step} onPrev={prev} onNext={next} onClose={close} />}
+      {touring && view && <Coachmark key={view} steps={steps} index={Math.min(step, steps.length - 1)} onPrev={prev} onNext={next} onClose={close} />}
       {renaming && <RenameExampleDialog close={() => setRenaming(false)} />}
       {removing && <DeleteExampleDialog close={() => setRemoving(false)} onDeleted={() => navigate({ page: "reports" })} />}
     </div>

@@ -21,3 +21,14 @@ export const TOUR_STEPS: TourStep[] = [
   { target: "details", reveal: "details", demo: { kind: "click", selector: "button[aria-expanded] > span:last-child", toggles: true }, title: "자세한 분석", body: "종합 판단, 기업별 근거, 포트폴리오 구성 등의 자세한 분석이 들어 있습니다. 눌러서 펼칠 수 있고, 위쪽 「모두 펼치기」를 통해 모든 분석을 열 수 있습니다." },
   { target: "paper-start", demo: { kind: "click" }, title: "모의투자로 지켜보기", body: "마음에 드는 리포트라면 모의투자 시작으로 실제 돈 없이 이 구성을 따라가 볼 수 있습니다. 둘러보기에서는 누르지 않아도 됩니다." },
 ]
+
+// 왕초보용 둘러보기 (2026-12-01): 예시 리포트를 왕초보용 화면으로 볼 때. 말투는 원래 둘러보기와 같은 합니다체.
+// 왕초보용 그래프는 recharts 가 아니라 chart 시연을 쓰지 않는다.
+export const BEGINNER_TOUR_STEPS: TourStep[] = [
+  { target: "view-toggle", demo: { kind: "click", label: "원래 리포트" }, title: "왕초보용 화면", body: "지금은 결과를 쉬운 말로 정리한 왕초보용 화면입니다. 연평균 수익률이나 근거 자료 같은 자세한 숫자는 「원래 리포트」를 누르면 볼 수 있습니다." },
+  { target: "easy-perf", title: "얼마나 올랐나", body: "이 전략을 과거에 그대로 따랐다면 돈이 얼마나 불었을지 보여 줍니다. 비교 대상은 같은 돈을 미국 대형주 500개 지수(SPY)에 넣었을 때입니다. 100만원을 넣었다면 얼마가 됐을지도 함께 적혀 있습니다." },
+  { target: "easy-risk", title: "가장 크게 떨어진 때", body: "가장 많이 올랐던 때에서 얼마나 크게 떨어졌는지 보여 줍니다. 원래 리포트에서는 이 값을 최대낙폭이라고 부릅니다. 과거 값이므로 앞으로 더 크게 떨어질 수도 있습니다." },
+  { target: "easy-hold", title: "어떤 회사에 얼마씩", body: "내 투자금을 어떤 회사에 얼마씩 나눠 넣는지 보여 줍니다. 위의 막대는 회사마다 차지하는 몫을 길이로 나타냅니다." },
+  { target: "easy-alert", title: "미리 알아둘 점", body: "내가 정한 조건 가운데 지키지 못한 것이 있으면 여기에 나옵니다. 모의투자나 실제 투자를 하기 전에 확인할 내용입니다." },
+  { target: "easy-next", title: "모의투자로 연습", body: "실제 돈 없이 이 구성을 따라가 볼 수 있습니다. 둘러보기에서는 눌러도 실행되지 않습니다." },
+]
