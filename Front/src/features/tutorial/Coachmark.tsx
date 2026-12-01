@@ -14,11 +14,44 @@ export type Box = { top: number; left: number; width: number; height: number }
 const findTarget = (t: string) => document.querySelector<HTMLElement>(`[data-tour="${t}"]`)
 const revealButton = (t: string) => findTarget(t)?.querySelector<HTMLButtonElement>("button[aria-expanded]") ?? null
 
+/** 배경·테두리·그림자가 있어 눈에 보이는 상자인가 */
+function visibleBox(e: Element): boolean {
+  const cs = getComputedStyle(e)
+  const bg = cs.backgroundColor
+  const border = ["Top", "Right", "Bottom", "Left"].some((s) => parseFloat(cs.getPropertyValue(`border-${s.toLowerCase()}-width`)) > 0 && cs.getPropertyValue(`border-${s.toLowerCase()}-style`) !== "none")
+  return (!!bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") || border || (cs.boxShadow !== "none" && cs.boxShadow !== "")
+}
+
+/** 대상 안에서 실제로 보이는 것(글자 · 그림 · 배경이나 선이 있는 상자)만 감싸는 영역 (2026-12-01 사용자 요청: 화면 폭 전체인 구획에서 강조가 빈 곳까지 잡지 않게).
+ *  대상 자체가 보이는 상자(카드·단추)면 그 상자 그대로. 아무것도 못 찾으면 요소 영역 */
+function contentRect(el: HTMLElement): { top: number; left: number; right: number; bottom: number } {
+  const own = el.getBoundingClientRect()
+  if (visibleBox(el)) return own
+  let top = Infinity, left = Infinity, right = -Infinity, bottom = -Infinity
+  const add = (x: DOMRect) => { if (x.width < 1 || x.height < 1) return; top = Math.min(top, x.top); left = Math.min(left, x.left); right = Math.max(right, x.right); bottom = Math.max(bottom, x.bottom) }
+  const walk = (n: Node) => {
+    if (n.nodeType === Node.TEXT_NODE) {
+      if (!n.textContent?.trim()) return
+      const range = document.createRange(); range.selectNodeContents(n)
+      for (const x of Array.from(range.getClientRects())) add(x)
+      return
+    }
+    if (!(n instanceof Element)) return
+    const cs = getComputedStyle(n)
+    if (cs.display === "none" || cs.visibility === "hidden" || cs.position === "absolute" && n.getBoundingClientRect().width <= 1) return  // 숨긴 요소 · 화면 읽기용 글자(sr-only)
+    if (n instanceof SVGElement || n.tagName === "IMG" || n.tagName === "CANVAS" || visibleBox(n)) { add(n.getBoundingClientRect()); return }
+    n.childNodes.forEach(walk)
+  }
+  el.childNodes.forEach(walk)
+  return top < Infinity ? { top, left, right, bottom } : own
+}
+
 /** 요소의 화면 위치. 안에 열린 도움말(말풍선)이 있으면 함께 감싼다. 화면에 그려지지 않은 요소는 null.
- *  dy: 화면을 이만큼 아래로 스크롤한 뒤의 위치로 계산한다 (부드러운 이동에서 도착할 자리를 미리 잴 때) */
-function boxOf(el: HTMLElement, clamp = true, dy = 0): Box | null {
+ *  dy: 화면을 이만큼 아래로 스크롤한 뒤의 위치로 계산한다 (부드러운 이동에서 도착할 자리를 미리 잴 때)
+ *  fit: 요소 상자 대신 안에서 실제로 보이는 것만 감싼다 (contentRect) */
+function boxOf(el: HTMLElement, clamp = true, dy = 0, fit = false): Box | null {
   if (!el.getClientRects().length) return null
-  const r = el.getBoundingClientRect()
+  const r = fit ? contentRect(el) : el.getBoundingClientRect()
   const tip = el.querySelector<HTMLElement>('[role="dialog"]')?.getBoundingClientRect()
   const top = Math.min(r.top, tip?.top ?? r.top) - dy, left = Math.min(r.left, tip?.left ?? r.left)
   const right = Math.max(r.right, tip?.right ?? r.right), bottom = Math.max(r.bottom, tip?.bottom ?? r.bottom) - dy
@@ -137,9 +170,9 @@ const reducedMotion = () => { try { return window.matchMedia?.("(prefers-reduced
 
 /* 부드러운 이동 (glide, 2026-12-01 사용자 요청: 테두리가 부드럽게 옮겨 가고 화면도 같이 스크롤되게).
    화면 스크롤은 브라우저의 smooth 대신 직접 그려 시간을 GLIDE_MS 로 고정하고, 테두리는 같은 시간·같은 곡선의 CSS 전환으로 도착할 자리로 보낸다 → 둘이 함께 멈춘다 */
-export const GLIDE_MS = 520
-const GLIDE_EASE = "cubic-bezier(.37,0,.63,1)"  // easeInOutSine
-const easeSine = (p: number) => (1 - Math.cos(Math.PI * p)) / 2  // GLIDE_EASE 와 같은 곡선
+export const GLIDE_MS = 340  // 2026-12-01: 0.52초는 느리다는 의견으로 줄임
+const GLIDE_EASE = "cubic-bezier(.33,1,.68,1)"  // easeOutCubic: 빠르게 출발해 부드럽게 멈춘다 (속도감)
+const easeOut = (p: number) => 1 - (1 - p) ** 3  // GLIDE_EASE 와 같은 곡선
 const glideTransition = ["top", "left", "width", "height", "x", "y"].map((k) => `${k} ${GLIDE_MS}ms ${GLIDE_EASE}`).join(", ")
 
 /** 화면을 to 까지 GLIDE_MS 동안 스크롤한다. 돌려주는 함수가 멈춘다 */
@@ -148,7 +181,7 @@ function glideScroll(to: number): () => void {
   let raf = 0
   const tick = (now: number) => {
     const p = Math.min(1, (now - t0) / GLIDE_MS)
-    window.scrollTo?.({ top: from + d * easeSine(p), behavior: "instant" })
+    window.scrollTo?.({ top: from + d * easeOut(p), behavior: "instant" })
     if (p < 1) raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
@@ -170,7 +203,7 @@ function demoElement(target: HTMLElement, demo: TourDemo): HTMLElement | null {
    data-tour-hover: 마우스 올림 시연 중인 문장 (예시 문장·추천 문장의 hover 모습: 파란 글자 + 옅은 배경) */
 const TOUR_CSS = `
 @keyframes tour-fade { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
-.tour-fade { animation: tour-fade 260ms ease-out both }
+.tour-fade { animation: tour-fade 180ms ease-out both }
 @media (prefers-reduced-motion: reduce) { .tour-fade { animation: none } }
 [data-mock-ui] { display: none !important }
 [data-tour-measuring] [role="dialog"] { visibility: hidden !important }
@@ -334,8 +367,9 @@ function useRoom(room: number | undefined) {
 
 /** room: 왼쪽 고정 카드의 폭 (주면 본문을 밀어 그 폭을 만든다. 없으면 300px 안에서 남는 자리만큼).
  *  choice: 마지막 단계에 붙일 갈림 버튼 (예: 왕초보용 둘러보기 → 「고급 리포트 둘러보기」). 그 단계의 「마치기」는 보조 버튼이 된다.
- *  glide: 단계를 옮길 때 화면을 부드럽게 스크롤하고 강조 테두리를 미끄러지듯 옮긴다 (동작 줄이기 설정이면 바로 이동) */
-export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice, glide = false }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void; room?: number; choice?: { label: string; onClick: () => void }; glide?: boolean }) {
+ *  glide: 단계를 옮길 때 화면을 부드럽게 스크롤하고 강조 테두리를 미끄러지듯 옮긴다 (동작 줄이기 설정이면 바로 이동)
+ *  tight: 강조 테두리를 대상 상자가 아니라 안에서 실제로 보이는 것(글자·그림·배경 있는 상자)에 맞춘다 — 화면 폭 전체인 구획에서 빈 곳까지 잡지 않게 */
+export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice, glide = false, tight = false }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void; room?: number; choice?: { label: string; onClick: () => void }; glide?: boolean; tight?: boolean }) {
   const step = steps[index]
   const last = index === steps.length - 1
   useRoom(room)
@@ -355,12 +389,12 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice,
   const measure = useCallback((dy = 0) => {
     if (!dy && Date.now() < glideUntil.current) return
     const el = findTarget(step.target)
-    setExtra((step.also ?? []).flatMap((t) => { const x = findTarget(t); const b = x ? boxOf(x, true, dy) : null; return b ? [b] : [] }))
-    const b = el ? boxOf(el, true, dy) : null, l = lockBox.current
+    setExtra((step.also ?? []).flatMap((t) => { const x = findTarget(t); const b = x ? boxOf(x, true, dy, tight) : null; return b ? [b] : [] }))
+    const b = el ? boxOf(el, true, dy, tight) : null, l = lockBox.current
     const r = el && l ? el.getBoundingClientRect() : null
     const lt = r && l ? r.top - dy + l.top : 0, ct = Math.max(EDGE, lt)  // 화면 위 끝에서 잘리는 만큼 높이를 줄인다
     setBox(b && l && r ? unionBox(b, { top: ct, left: r.left + l.left, width: l.width, height: l.height - (ct - lt) }) : b)
-  }, [step.target, step.also])
+  }, [step.target, step.also, tight])
 
   useEffect(() => lockScroll(), [])  // 둘러보기 동안 사용자 스크롤을 막아 화면을 고정한다. 닫히면(언마운트) 원래대로
 
