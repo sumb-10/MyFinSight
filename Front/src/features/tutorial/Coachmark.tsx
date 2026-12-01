@@ -14,13 +14,14 @@ export type Box = { top: number; left: number; width: number; height: number }
 const findTarget = (t: string) => document.querySelector<HTMLElement>(`[data-tour="${t}"]`)
 const revealButton = (t: string) => findTarget(t)?.querySelector<HTMLButtonElement>("button[aria-expanded]") ?? null
 
-/** 요소의 화면 위치. 안에 열린 도움말(말풍선)이 있으면 함께 감싼다. 화면에 그려지지 않은 요소는 null. */
-function boxOf(el: HTMLElement, clamp = true): Box | null {
+/** 요소의 화면 위치. 안에 열린 도움말(말풍선)이 있으면 함께 감싼다. 화면에 그려지지 않은 요소는 null.
+ *  dy: 화면을 이만큼 아래로 스크롤한 뒤의 위치로 계산한다 (부드러운 이동에서 도착할 자리를 미리 잴 때) */
+function boxOf(el: HTMLElement, clamp = true, dy = 0): Box | null {
   if (!el.getClientRects().length) return null
   const r = el.getBoundingClientRect()
   const tip = el.querySelector<HTMLElement>('[role="dialog"]')?.getBoundingClientRect()
-  const top = Math.min(r.top, tip?.top ?? r.top), left = Math.min(r.left, tip?.left ?? r.left)
-  const right = Math.max(r.right, tip?.right ?? r.right), bottom = Math.max(r.bottom, tip?.bottom ?? r.bottom)
+  const top = Math.min(r.top, tip?.top ?? r.top) - dy, left = Math.min(r.left, tip?.left ?? r.left)
+  const right = Math.max(r.right, tip?.right ?? r.right), bottom = Math.max(r.bottom, tip?.bottom ?? r.bottom) - dy
   const boxTop = clamp ? Math.max(EDGE, top - PAD) : top - PAD  // 테두리가 화면 위 끝에 붙어 잘리지 않게
   return { top: boxTop, left: left - PAD, width: right - left + PAD * 2, height: bottom + PAD - boxTop }
 }
@@ -133,6 +134,26 @@ const HOVER_EACH = 1300  // 문장 하나에 머무는 시간 (옮겨 가는 시
 const HOVER_MAX = 4  // 차례로 가리킬 문장 수
 
 const reducedMotion = () => { try { return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false } catch { return false } }
+
+/* 부드러운 이동 (glide, 2026-12-01 사용자 요청: 테두리가 부드럽게 옮겨 가고 화면도 같이 스크롤되게).
+   화면 스크롤은 브라우저의 smooth 대신 직접 그려 시간을 GLIDE_MS 로 고정하고, 테두리는 같은 시간·같은 곡선의 CSS 전환으로 도착할 자리로 보낸다 → 둘이 함께 멈춘다 */
+export const GLIDE_MS = 520
+const GLIDE_EASE = "cubic-bezier(.37,0,.63,1)"  // easeInOutSine
+const easeSine = (p: number) => (1 - Math.cos(Math.PI * p)) / 2  // GLIDE_EASE 와 같은 곡선
+const glideTransition = ["top", "left", "width", "height", "x", "y"].map((k) => `${k} ${GLIDE_MS}ms ${GLIDE_EASE}`).join(", ")
+
+/** 화면을 to 까지 GLIDE_MS 동안 스크롤한다. 돌려주는 함수가 멈춘다 */
+function glideScroll(to: number): () => void {
+  const from = window.scrollY, d = to - from, t0 = performance.now()
+  let raf = 0
+  const tick = (now: number) => {
+    const p = Math.min(1, (now - t0) / GLIDE_MS)
+    window.scrollTo?.({ top: from + d * easeSine(p), behavior: "instant" })
+    if (p < 1) raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+  return () => cancelAnimationFrame(raf)
+}
 const visible = (e: HTMLElement) => e.getClientRects().length > 0
 
 /** 시연이 가리킬 요소: 글자 치기는 대상 안의 입력 칸, 누르기는 selector·label 로 고른 요소.
@@ -148,6 +169,9 @@ function demoElement(target: HTMLElement, demo: TourDemo): HTMLElement | null {
 /* data-mock-ui: 개발용 목업 표시(띠·「목업 데이터」 단추·「목업」 꼬리표). 둘러보기는 실제 서비스 화면처럼 보여야 하므로 그동안 숨긴다.
    data-tour-hover: 마우스 올림 시연 중인 문장 (예시 문장·추천 문장의 hover 모습: 파란 글자 + 옅은 배경) */
 const TOUR_CSS = `
+@keyframes tour-fade { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
+.tour-fade { animation: tour-fade 260ms ease-out both }
+@media (prefers-reduced-motion: reduce) { .tour-fade { animation: none } }
 [data-mock-ui] { display: none !important }
 [data-tour-measuring] [role="dialog"] { visibility: hidden !important }
 [data-tour-hover] { color: #1d4ed8 !important; background-color: #f8fafc !important; transition: color .15s, background-color .15s }
@@ -309,8 +333,9 @@ function useRoom(room: number | undefined) {
 }
 
 /** room: 왼쪽 고정 카드의 폭 (주면 본문을 밀어 그 폭을 만든다. 없으면 300px 안에서 남는 자리만큼).
- *  choice: 마지막 단계에 붙일 갈림 버튼 (예: 왕초보용 둘러보기 → 「고급 리포트 둘러보기」). 그 단계의 「마치기」는 보조 버튼이 된다. */
-export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void; room?: number; choice?: { label: string; onClick: () => void } }) {
+ *  choice: 마지막 단계에 붙일 갈림 버튼 (예: 왕초보용 둘러보기 → 「고급 리포트 둘러보기」). 그 단계의 「마치기」는 보조 버튼이 된다.
+ *  glide: 단계를 옮길 때 화면을 부드럽게 스크롤하고 강조 테두리를 미끄러지듯 옮긴다 (동작 줄이기 설정이면 바로 이동) */
+export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice, glide = false }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void; room?: number; choice?: { label: string; onClick: () => void }; glide?: boolean }) {
   const step = steps[index]
   const last = index === steps.length - 1
   useRoom(room)
@@ -318,16 +343,22 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice 
   const [extra, setExtra] = useState<Box[]>([])  // 함께 비추는 요소들 (step.also)
   const pop = useRef<HTMLDivElement>(null)
   const primary = useRef<HTMLButtonElement>(null)
+  const smooth = glide && !reducedMotion()
+  // 부드럽게 옮기는 동안(이 시각까지)은 스크롤·크기 변화로 위치를 다시 재지 않는다 — 테두리는 이미 도착할 자리로 가는 중이다
+  const glideUntil = useRef(0)
+  const [gliding, setGliding] = useState(false)
 
   // toggles 단계: 도움말이 열렸을 때까지 덮는 강조 영역. 처음에 한 번 재 두고, 열고 닫는 동안 테두리 크기가 바뀌지 않게 이것과 합쳐 쓴다
   // 화면 좌표가 아니라 대상 요소 기준의 상대 위치로 둔다: 잰 뒤에 스크롤해도 테두리가 어긋나지 않게
   const lockBox = useRef<Box | null>(null)
-  const measure = useCallback(() => {
+  /** dy: 0 이면 지금 위치 (옮기는 중이면 건너뜀), 아니면 화면을 dy 만큼 스크롤한 뒤 도착할 위치 */
+  const measure = useCallback((dy = 0) => {
+    if (!dy && Date.now() < glideUntil.current) return
     const el = findTarget(step.target)
-    setExtra((step.also ?? []).flatMap((t) => { const x = findTarget(t); const b = x ? boxOf(x) : null; return b ? [b] : [] }))
-    const b = el ? boxOf(el) : null, l = lockBox.current
+    setExtra((step.also ?? []).flatMap((t) => { const x = findTarget(t); const b = x ? boxOf(x, true, dy) : null; return b ? [b] : [] }))
+    const b = el ? boxOf(el, true, dy) : null, l = lockBox.current
     const r = el && l ? el.getBoundingClientRect() : null
-    const lt = r && l ? r.top + l.top : 0, ct = Math.max(EDGE, lt)  // 화면 위 끝에서 잘리는 만큼 높이를 줄인다
+    const lt = r && l ? r.top - dy + l.top : 0, ct = Math.max(EDGE, lt)  // 화면 위 끝에서 잘리는 만큼 높이를 줄인다
     setBox(b && l && r ? unionBox(b, { top: ct, left: r.left + l.left, width: l.width, height: l.height - (ct - lt) }) : b)
   }, [step.target, step.also])
 
@@ -385,11 +416,25 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice 
           const b = revealButton(step.reveal!)
           if (b?.getAttribute("aria-expanded") === "false") { b.click(); opened = true; measure(); timer = window.setTimeout(go, 80); return }
         }
-        // 즉시 이동 (index.css 의 scroll-behavior: smooth 를 따르면 움직이는 도중에 위치를 재게 된다). 화면보다 긴 대상은 위쪽(고정 탭 아래)에 맞춘다
-        const tall = el.getBoundingClientRect().height > window.innerHeight * 0.6
-        if (tall) window.scrollTo?.({ top: window.scrollY + el.getBoundingClientRect().top - TOP_GAP, behavior: "instant" })
-        else el.scrollIntoView?.({ block: "center", behavior: "instant" })
-        measure(); timer = window.setTimeout(measure, 120)
+        // 화면보다 긴 대상은 위쪽(고정 탭 아래)에, 나머지는 화면 가운데에 맞춘다
+        const er = el.getBoundingClientRect()
+        const tall = er.height > window.innerHeight * 0.6
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+        const toY = Math.min(maxY, Math.max(0, window.scrollY + (tall ? er.top - TOP_GAP : er.top + er.height / 2 - window.innerHeight / 2)))
+        const dy = toY - window.scrollY
+        if (smooth && Math.abs(dy) > 1) {
+          // 부드러운 이동: 테두리는 도착할 자리(dy 만큼 스크롤한 뒤)로 바로 보내 CSS 전환으로 미끄러지게 하고, 화면은 같은 시간 동안 스크롤한다
+          glideUntil.current = Date.now() + GLIDE_MS + 60
+          setGliding(true)
+          measure(dy)
+          stopGlide = glideScroll(toY)
+          timer = window.setTimeout(() => { glideUntil.current = 0; setGliding(false); measure() }, GLIDE_MS + 60)
+        } else {
+          // 즉시 이동 (index.css 의 scroll-behavior: smooth 를 따르면 움직이는 도중에 위치를 재게 된다)
+          if (tall) window.scrollTo?.({ top: toY, behavior: "instant" })
+          else el.scrollIntoView?.({ block: "center", behavior: "instant" })
+          measure(); timer = window.setTimeout(measure, 120)
+        }
         // 탭이 바뀌며 대상 크기가 달라지는 경우(홈 오른쪽 탭): 정해진 시간을 기다리지 않고 크기가 바뀌는 즉시 다시 잰다
         if (typeof ResizeObserver !== "undefined") { ro?.disconnect(); ro = new ResizeObserver(() => measure()); ro.observe(el) }
         if (toggles) startCycle()
@@ -399,12 +444,16 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice 
       else setBox(null)
     }
     let ro: ResizeObserver | null = null
+    let stopGlide: (() => void) | null = null
     let cancelled = false
     go()
     return () => {
       cancelled = true
       ro?.disconnect()
       window.clearTimeout(timer)
+      stopGlide?.()  // 옮기는 도중에 단계를 또 넘기면 다음 단계가 지금 스크롤 위치에서 다시 출발한다
+      glideUntil.current = 0
+      setGliding(false)
       findTarget(step.target)?.removeAttribute("data-tour-measuring")
       lockBox.current = null
       cycle.forEach((t) => { window.clearTimeout(t); window.clearInterval(t) })
@@ -413,7 +462,7 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice 
       if (b?.getAttribute("aria-expanded") === "true") b.click()
       reopen.forEach((x) => { if (x.isConnected && x.getAttribute("aria-expanded") === "false") x.click() })
     }
-  }, [step.target, step.reveal, step.also, step.demo, measure])
+  }, [step.target, step.reveal, step.also, step.demo, measure, smooth])
 
   useEffect(() => {  // 창 크기가 바뀌거나 코드로 스크롤된 뒤에 위치를 다시 잰다 (사용자 스크롤은 잠겨 있어 이 경우만 생긴다)
     const on = () => measure()
@@ -459,14 +508,15 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice 
       {box
         ? <>
             <svg aria-hidden className="pointer-events-none absolute inset-0 size-full">
-              <defs><mask id="tour-holes"><rect width="100%" height="100%" fill="white" />{[box, ...extra].map((b, i) => <rect key={i} x={b.left} y={b.top} width={b.width} height={b.height} rx={16} fill="black" />)}</mask></defs>
+              <defs><mask id="tour-holes"><rect width="100%" height="100%" fill="white" />{[box, ...extra].map((b, i) => <rect key={i} x={b.left} y={b.top} width={b.width} height={b.height} rx={16} fill="black"
+                {...(smooth ? { style: { x: b.left, y: b.top, width: b.width, height: b.height, transition: glideTransition } as React.CSSProperties } : {})} />)}</mask></defs>
               <rect width="100%" height="100%" fill="rgba(15, 23, 42, 0.55)" mask="url(#tour-holes)" />
             </svg>
-            {[box, ...extra].map((b, i) => <div key={i} aria-hidden className={`pointer-events-none absolute rounded-2xl ${docked ? "ring-4 ring-blue-500 shadow-[0_0_0_8px_rgba(59,130,246,0.25)]" : "ring-2 ring-blue-400"}`} style={b} />)}
+            {[box, ...extra].map((b, i) => <div key={i} aria-hidden className={`pointer-events-none absolute rounded-2xl ${docked ? "ring-4 ring-blue-500 shadow-[0_0_0_8px_rgba(59,130,246,0.25)]" : "ring-2 ring-blue-400"}`} style={smooth ? { ...b, transition: glideTransition } : b} />)}
           </>
         : <div aria-hidden className="pointer-events-none absolute inset-0 bg-slate-900/55" />}
       <style>{TOUR_CSS}</style>
-      <Demo step={step} box={box} />
+      {!gliding && <Demo step={step} box={box} />}{/* 시연 커서는 테두리가 도착한 뒤에 (옮기는 중에는 대상이 아직 제자리에 없다) */}
       {guess && (
         <div ref={ghosts} aria-hidden className="pointer-events-none invisible absolute left-0 top-0">
           {steps.map((s, i) => (
@@ -484,8 +534,8 @@ export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice 
           <p className="text-xs font-bold tracking-wider text-blue-700"><span className="sr-only">단계 </span>{index + 1}/{steps.length}</p>
           <button type="button" onClick={onClose} aria-label="둘러보기 닫기" className="-m-1 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"><X className="size-4" /></button>
         </div>
-        <h2 id="tour-title" className="mt-1 text-base font-bold text-slate-950">{step.title}</h2>
-        <p id="tour-body" className="mt-2 text-justify text-sm leading-6 text-slate-700 [word-break:break-all]">{step.body}</p>
+        <h2 key={`t${index}`} id="tour-title" className={`mt-1 text-base font-bold text-slate-950 ${smooth ? "tour-fade" : ""}`}>{step.title}</h2>
+        <p key={`b${index}`} id="tour-body" className={`mt-2 text-justify text-sm leading-6 text-slate-700 [word-break:break-all] ${smooth ? "tour-fade" : ""}`}>{step.body}</p>
         <div className={`flex items-center justify-between gap-2 ${docked ? "mt-auto pt-4" : "mt-4"}`}>
           {last && choice
             ? <>

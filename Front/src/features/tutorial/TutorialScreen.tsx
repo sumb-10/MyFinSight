@@ -74,7 +74,7 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
         <ReportDetail reportId={TUTORIAL_REPORT_ID} readOnly extraMenu={extraMenu} title={ex.name} onViewChange={setView} viewRequest={request} />
       </ServiceContext.Provider>
       {touring && ready && (
-        <Coachmark key={view} steps={steps} index={Math.min(step, steps.length - 1)} onPrev={prev} onNext={next} onClose={close} room={TOUR_CARD_W}
+        <Coachmark key={view} steps={steps} index={Math.min(step, steps.length - 1)} onPrev={prev} onNext={next} onClose={close} room={TOUR_CARD_W} glide
           choice={view === "easy" ? { label: "고급 리포트 둘러보기", onClick: () => ask("full") } : undefined} />
       )}
       {renaming && <RenameExampleDialog close={() => setRenaming(false)} />}
