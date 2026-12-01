@@ -117,7 +117,7 @@ describe("왕초보용 화면 · 구획", () => {
     const { container } = render(<BeginnerReport doc={doc()} canPaper onStartPaper={() => {}} onFull={() => {}} />)
     expect(container.querySelectorAll(".easy-bar-loss")).toHaveLength(1)  // 내 전략이 떨어진 해(2025)에만
     expect(container.querySelectorAll('[data-tour="easy-money"] .easy-gap')).toHaveLength(1)
-    expect(container.querySelector(".easy-gap-label")?.textContent).toMatch(/^\+\S/)  // 「수익」 글자 대신 두 선의 차이 금액
+    expect(container.querySelector(".easy-gap-label")).toBeNull()  // 차이 금액 글자는 두지 않는다 (제목·선 끝 금액과 되풀이)
     expect(container.querySelectorAll('[data-tour="easy-perf"] .easy-replay')).toHaveLength(1)
     expect(container.querySelectorAll(".easy-replay")).toHaveLength(1)  // 다른 선 그래프에는 없다
     expect(container.querySelector("[data-tour-play]")).toBeNull()  // 평소에는 재생하지 않는다

@@ -87,11 +87,10 @@
 /* 그 밖의 구획 재생 (예시 리포트 둘러보기 전용, 2026-12-01). 모두 data-tour-play 가 붙었을 때만 움직이고, 평소 모습은 그대로다.
    --d: 차례(해·회사·단계)마다 늦게 시작하는 시간 (BeginnerReport 가 줌) */
 
-/* 투자 원금과 수익: 두 선 사이(= 수익)를 왼쪽부터 칠하고, 끝에 「수익」 글자 */
+/* 투자 원금과 수익: 두 선 사이(= 수익)를 왼쪽부터 칠한다 */
 .easy-gap { opacity: 0; }
 [data-tour-play] .easy-gap { opacity: 1; }
 [data-tour-play] .easy-gap-area { animation: easy-wipe 0.9s cubic-bezier(0.33, 1, 0.68, 1) 0.05s both; }
-[data-tour-play] .easy-gap-label { animation: easy-appear 0.3s ease-out 0.9s both; }
 @keyframes easy-wipe {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
