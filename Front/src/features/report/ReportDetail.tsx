@@ -43,7 +43,9 @@ function reorder(doc: ReportDoc): ReportDoc {
 /** readOnly: 튜토리얼처럼 둘러보기만 하는 화면. 모의투자 시작·조건 수정·다시 분석·이름 바꾸기·삭제를 막고, 주소(해시)도 바꾸지 않는다. */
 type MenuItem = { label: string; onClick: () => void; disabled?: boolean; icon?: React.ElementType; danger?: boolean }
 /** extraMenu: 더보기 메뉴 끝에 붙일 항목 (예시 리포트의 「리포트 삭제」 = 목록에서 숨기기) */
-type Props = { reportId: string; sec?: string; company?: string; rb?: number; readOnly?: boolean; extraMenu?: MenuItem[]; title?: string }
+/** onViewChange: 지금 보이는 화면(왕초보용·고급 리포트)이 정해지거나 바뀔 때마다 알린다 (예시 리포트 둘러보기가 화면에 맞는 단계를 고른다)
+ *  viewRequest: 바깥에서 화면을 바꾼다 (예시 리포트 둘러보기: 왕초보용으로 시작 → 갈림에서 고급 리포트로). seq 가 바뀔 때마다 한 번 적용하고, 그 뒤 토글은 그대로 쓴다 */
+type Props = { reportId: string; sec?: string; company?: string; rb?: number; readOnly?: boolean; extraMenu?: MenuItem[]; title?: string; onViewChange?: (v: ReportViewMode) => void; viewRequest?: { view: ReportViewMode; seq: number } | null }
 
 const TAB_OFFSET = 110  // 상단 고정 탭(49px) 아래 이 선을 지난 마지막 섹션을 「지금 보는 섹션」으로 친다 (섹션은 scroll-mt-16 = 64px 에 멈춘다)
 const STOP = 64  // scroll-mt-16
@@ -55,7 +57,7 @@ export function ReportDetail(props: Props) {
   return <ReportView key={props.reportId} {...props} />
 }
 
-function ReportView({ reportId, sec, company, rb, readOnly = false, extraMenu = [], title }: Props) {
+function ReportView({ reportId, sec, company, rb, readOnly = false, extraMenu = [], title, onViewChange, viewRequest }: Props) {
   const svc = useService()
   const navigate: typeof routerNavigate = readOnly ? () => {} : routerNavigate
   const res = useResource(() => svc.getReport(reportId), [svc, reportId])
@@ -97,13 +99,15 @@ function ReportView({ reportId, sec, company, rb, readOnly = false, extraMenu = 
   const openEvidence = useCallback((id: string, from?: string) => { setSource({ item: evidenceById.get(id) ?? { id }, from }) }, [evidenceById])
   const cite = useMemo(() => ({ onCite: openEvidence, label: numberOf }), [openEvidence, numberOf])
   const jumped = useRef(false)
-  // 왕초보용 화면 ↔ 원래 리포트 (2026-11-28). 처음 화면은 투자조건의 「왕초보용 화면」 설정을 따르고, 오른쪽 위 토글로 오간다 (설정은 바꾸지 않는다).
-  // 주소가 섹션·기업·리밸런싱 시점을 가리키면 원래 리포트로 연다. 둘러보기(readOnly)는 원래 리포트만 쓴다
+  // 왕초보용 화면 ↔ 고급 리포트 (2026-11-28). 처음 화면은 투자조건의 「왕초보용 화면」 설정을 따르고, 오른쪽 위 토글로 오간다 (설정은 바꾸지 않는다).
+  // 주소가 섹션·기업·리밸런싱 시점을 가리키면 고급 리포트로 연다. 예시 리포트(readOnly)도 토글을 쓴다 (2026-12-01: 왕초보용 둘러보기)
   const profile = useProfileOptional()?.profile ?? null
   const [viewChoice, setViewChoice] = useState<ReportViewMode | null>(null)
-  const easyOk = useMemo(() => !!doc && !readOnly && canShowEasy(doc), [doc, readOnly])
+  const easyOk = useMemo(() => !!doc && canShowEasy(doc), [doc])
   const view: ReportViewMode = !easyOk ? "full" : viewChoice ?? (!sec && !company && rb === undefined && isBeginnerView(profile) ? "easy" : "full")
   const switchView = useCallback((v: ReportViewMode) => { setViewChoice(v); if (typeof window !== "undefined") window.scrollTo?.({ top: 0 }) }, [])
+  useEffect(() => { if (viewRequest) switchView(viewRequest.view) }, [viewRequest, switchView])
+  useEffect(() => { if (doc) onViewChange?.(view) }, [doc, view, onViewChange])
 
   // 섹션을 펼치고 그 자리(또는 섹션 안 anchor 요소)로 스크롤. 펼친 다음 렌더에서 내용이 생기므로 조금 기다린다.
   const jump = useCallback((id: string, anchor?: string) => {
@@ -202,7 +206,7 @@ function ReportView({ reportId, sec, company, rb, readOnly = false, extraMenu = 
                 <div className="min-w-0">
                   <p className="mb-2 text-xs font-bold tracking-widest text-blue-700">분석 리포트</p>
                   {/* 제목 = 리포트 이름(바꾼 이름, 아니면 서버 자동 이름 = 리포트의 짧은 제목 header.title_ko), 회색 글 = 요청과 처리 이유 요약(summary_ko, 없는 옛 리포트는 요청 해석 subtitle_ko) */}
-                  <div className="flex items-start gap-1">
+                  <div data-tour="report-title" className="flex items-start gap-1">
                     <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950">{title || (row && proposedNameOf(row)) || name?.custom_ko || h.title_ko}</h1>
                     {name && svc.renameReport && <button type="button" aria-label="리포트 이름 바꾸기" title="리포트 이름 바꾸기" onClick={() => setRename(true)} className="mt-1 shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"><Pencil className="size-5" /></button>}
                   </div>
@@ -226,7 +230,7 @@ function ReportView({ reportId, sec, company, rb, readOnly = false, extraMenu = 
             {revise && <RevisionPanel reportId={doc.run_id} close={() => setRevise(false)} />}
             {rename && <RenameReportDialog reportId={reportId} close={() => setRename(false)} />}
             {removing && <DeleteReportDialog reportId={reportId} name={row ? reportName(row) : (name?.display_ko ?? h.title_ko)} close={() => setRemoving(false)} onDeleted={() => navigate({ page: "reports" })} />}
-            {view === "easy" && <BeginnerReport doc={doc} canPaper={doc.tracking.eligible} onStartPaper={() => setStartPaper(true)} onFull={() => switchView("full")} />}
+            {view === "easy" && <BeginnerReport doc={doc} canPaper={doc.tracking.eligible} readOnly={readOnly} onStartPaper={() => setStartPaper(true)} onFull={() => switchView("full")} />}
             {view === "full" && <>
             {doc.summary && <div id="sec-summary" className="scroll-mt-16"><Dashboard summary={doc.summary} doc={doc} onJump={jump} paperReason={doc.tracking.eligible ? null : (doc.tracking.reason_ko ?? "이 리포트로는 모의투자를 시작할 수 없습니다")} /></div>}
             {/* 「자세한 분석」: 제목과 아래 분석 카드 전체를 한 카드로 감싼다 (개요 카드와 같은 틀: 옅은 제목 줄 + 본문).
