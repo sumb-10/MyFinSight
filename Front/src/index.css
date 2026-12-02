@@ -187,3 +187,9 @@ html.report-wide [role="dialog"][aria-modal="true"] > aside {
 .connect-field input:focus-visible {
   outline: none;
 }
+
+/* 예시 리포트 둘러보기: 왼쪽 고정 설명 카드가 넉넉한 폭(340px)을 갖도록 본문을 그만큼 오른쪽으로 민다 (Coachmark useRoom, 2026-12-01).
+   사이드바는 둘러보기 동안 어두운 막 아래에 있어 카드가 덮어도 된다. */
+html.tour-room #root > div > main {
+  padding-left: var(--tour-room, 0px);  /* main 안쪽 여백으로 밀어야 본문 폭이 그만큼 줄어든다 (안쪽 상자에 margin 을 주면 폭이 그대로라 오른쪽이 잘렸다) */
+}

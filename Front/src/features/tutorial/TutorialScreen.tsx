@@ -10,8 +10,12 @@ import { DeleteExampleDialog, RenameExampleDialog } from "./ExampleReportParts"
 import { useExample } from "./exampleReport"
 import type { GuideDestination } from "./GuidePrompt"
 import { recordGuide } from "./guideRecord"
-import { TOUR_STEPS } from "./steps"
+import { BEGINNER_TOUR_STEPS, TOUR_STEPS } from "./steps"
+import type { ReportViewMode } from "../report/beginner/BeginnerReport"
 import { createTutorialService, loadTutorialDoc, TUTORIAL_REPORT_ID } from "./tutorialService"
+
+/** 왼쪽 설명 카드 폭: 236px 에서는 한 줄에 열다섯 자 남짓이라 글이 위아래로 길어졌다 (2026-12-01 사용자 지적) */
+const TOUR_CARD_W = 340
 
 /** 예시 리포트 화면. 두 가지로 연다.
  *  - 「예시 리포트 둘러보기」(#/tutorial, startTour): 코치마크로 단계별로 안내한다.
@@ -25,6 +29,13 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
   const [done, setDone] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  // 둘러보기는 왕초보용 화면부터 (2026-12-01 사용자 요청). 왕초보용 마지막 단계에서 「고급 리포트 둘러보기」를 고르면 화면을 바꿔 고급 리포트 둘러보기로 이어진다.
+  // 지금 보이는 화면(ReportDetail 이 알려 줌)에 맞는 단계를 쓰고, 화면이 바뀌면 그 둘러보기의 1단계부터.
+  const [view, setView] = useState<ReportViewMode | null>(null)
+  const [request, setRequest] = useState<{ view: ReportViewMode; seq: number } | null>(startTour ? { view: "easy", seq: 1 } : null)
+  const ask = (v: ReportViewMode) => setRequest((r) => ({ view: v, seq: (r?.seq ?? 0) + 1 }))
+  const steps = view === "easy" ? BEGINNER_TOUR_STEPS : TOUR_STEPS
+  useEffect(() => { setStep(0) }, [view])
   const ex = useExample()
   useEffect(() => {
     let alive = true
@@ -34,9 +45,11 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
   const svc = useMemo(() => (doc ? createTutorialService(doc) : null), [doc])
   useEffect(() => { if (startTour) recordGuide("seen") }, [startTour])  // 둘러보기를 시작하면 「본 것」: 안내 창을 다시 띄우지 않는다
   const close = useCallback(() => { setTouring(false); setDone(true); if (after) navigate(after) }, [after])  // 마치기·건너뛰기·Esc 모두. 돌아갈 곳이 있으면 바로 이동
-  const next = useCallback(() => { if (step >= TOUR_STEPS.length - 1) close(); else setStep((s) => s + 1) }, [step, close])
+  const next = useCallback(() => { if (step >= steps.length - 1) close(); else setStep((s) => s + 1) }, [step, steps, close])
   const prev = useCallback(() => setStep((s) => Math.max(0, s - 1)), [])
-  const restart = () => { recordGuide("seen"); setStep(0); setDone(false); setTouring(true); window.scrollTo?.({ top: 0 }) }
+  const restart = () => { recordGuide("seen"); ask("easy"); setStep(0); setDone(false); setTouring(true); window.scrollTo?.({ top: 0 }) }
+  // 바꿔 달라고 한 화면이 실제로 보일 때까지는 말풍선을 띄우지 않는다 (다른 화면의 단계가 한 번 번쩍이지 않게)
+  const ready = !!view && (!request || view === request.view)
   const extraMenu = useMemo(() => (startTour ? [] : [{ label: "이름 바꾸기", icon: Pencil, onClick: () => setRenaming(true) }, { label: "리포트 삭제", icon: Trash2, onClick: () => setRemoving(true), danger: true }]), [startTour])
 
   if (err) return <ErrorState title="예시 리포트를 열지 못했습니다" message={err} retry={() => window.location.reload()} />
@@ -58,9 +71,12 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
         </div>
       )}
       <ServiceContext.Provider value={svc}>
-        <ReportDetail reportId={TUTORIAL_REPORT_ID} readOnly extraMenu={extraMenu} title={ex.name} />
+        <ReportDetail reportId={TUTORIAL_REPORT_ID} readOnly extraMenu={extraMenu} title={ex.name} onViewChange={setView} viewRequest={request} />
       </ServiceContext.Provider>
-      {touring && <Coachmark steps={TOUR_STEPS} index={step} onPrev={prev} onNext={next} onClose={close} />}
+      {touring && ready && (
+        <Coachmark key={view} steps={steps} index={Math.min(step, steps.length - 1)} onPrev={prev} onNext={next} onClose={close} room={TOUR_CARD_W} glide tight
+          choice={view === "easy" ? { label: "고급 리포트 둘러보기", onClick: () => ask("full") } : undefined} />
+      )}
       {renaming && <RenameExampleDialog close={() => setRenaming(false)} />}
       {removing && <DeleteExampleDialog close={() => setRemoving(false)} onDeleted={() => navigate({ page: "reports" })} />}
     </div>
