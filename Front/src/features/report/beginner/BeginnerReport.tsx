@@ -7,10 +7,10 @@ import { EasyChart } from "./EasyChart"
 import { EASY_BLUE, easyModel, fromMillion, pctAbs, pctSigned, type EasyModel, type EasySeries } from "./easyData"
 import "./beginner.css"
 
-// 왕초보용 리포트 화면 (2026-11-28). 고급 리포트와 같은 서버 문서를 쉬운 말과 큰 그림으로 다시 보여 준다:
+// 간편 리포트 (2026-11-28). 상세 리포트와 같은 서버 문서를 쉬운 말과 큰 그림으로 다시 보여 준다:
 // 얼마나 올랐나(그래프 · 비교 대상 · 100만원 예시) → 넣은 돈과 불어난 돈 → 해마다의 수익 → 가장 크게 떨어진 때 → 어떤 회사에 얼마씩 → 한 분야에 몰렸나 → 누가 벌어 줬나
 // → 어떻게 골랐나 → 미리 알아둘 점 → 다음에 할 일.
-// 연환산·Sharpe·뉴스 반영 구성·조건 점검 표·리밸런싱 기록·근거 번호는 뺐다 — 오른쪽 위 토글의 「고급 리포트」에 그대로 있다.
+// 연환산·Sharpe·뉴스 반영 구성·조건 점검 표·리밸런싱 기록·근거 번호는 뺐다 — 오른쪽 위 토글의 「상세 리포트」에 그대로 있다.
 // 숫자와 문장은 서버 값 그대로다 (easyData.ts).
 
 export type ReportViewMode = "easy" | "full"
@@ -19,7 +19,7 @@ export type ReportViewMode = "easy" | "full"
 export function ViewToggle({ value, onChange }: { value: ReportViewMode; onChange: (v: ReportViewMode) => void }) {
   return (
     <div role="radiogroup" aria-label="리포트 화면" data-tour="view-toggle" className="inline-flex shrink-0 rounded-full bg-[#e3e7eb] p-1">
-      {([["easy", "왕초보용"], ["full", "고급 리포트"]] as const).map(([v, label]) => (
+      {([["easy", "간편"], ["full", "상세"]] as const).map(([v, label]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
           className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${value === v ? "bg-[#191c20] text-white" : "text-slate-600 hover:text-slate-950"}`}>{label}</button>
       ))}
@@ -240,7 +240,7 @@ function Risk({ m }: { m: EasyModel }) {
 
 function Holdings({ m }: { m: EasyModel }) {
   if (!m.holdings.length) return null
-  // 색: 범주 색 8개를 차례로 돌려 쓴다 (고급 리포트의 종목 색은 9번째부터 회색이라, 회사가 많으면 막대의 절반이 회색 한 덩어리로 보였다)
+  // 색: 범주 색 8개를 차례로 돌려 쓴다 (상세 리포트의 종목 색은 9번째부터 회색이라, 회사가 많으면 막대의 절반이 회색 한 덩어리로 보였다)
   const colorOf = new Map(m.holdings.map((h, i) => [h.ticker, PALETTE[i % PALETTE.length]]))
   const holdingColor = (t: string) => colorOf.get(t) ?? "#cdd3da"
   const base = m.baseText ? `${m.baseNote ? `${m.baseNote} ` : ""}${eul(m.baseText)}` : "투자금을"
@@ -314,10 +314,10 @@ function Alerts({ m }: { m: EasyModel }) {
 function Next({ m, canPaper, readOnly, onStartPaper, onFull }: { m: EasyModel; canPaper: boolean; readOnly: boolean; onStartPaper: () => void; onFull: () => void }) {
   return (
     <section aria-labelledby="easy-next" data-tour="easy-next">
-      <h2 id="easy-next" className="easy-display">{canPaper ? <>실제 돈을 넣기 전에<br /><em>모의투자로 연습할 수 있어요.</em></> : <>더 자세한 내용은<br /><em>고급 리포트에 있어요.</em></>}</h2>
+      <h2 id="easy-next" className="easy-display">{canPaper ? <>실제 돈을 넣기 전에<br /><em>모의투자로 연습할 수 있어요.</em></> : <>더 자세한 내용은<br /><em>상세 리포트에 있어요.</em></>}</h2>
       <div className="mt-8 flex flex-wrap gap-3">
         {canPaper && <span title={readOnly ? "둘러보기 중에는 실행되지 않습니다" : undefined}><Button onClick={onStartPaper} disabled={readOnly}><Activity className="size-4" />모의투자 시작</Button></span>}
-        <Button variant="secondary" onClick={onFull}>고급 리포트 보기</Button>
+        <Button variant="secondary" onClick={onFull}>상세 리포트 보기</Button>
       </div>
       {m.next.length > 0 && (
         <>
@@ -331,10 +331,10 @@ function Next({ m, canPaper, readOnly, onStartPaper, onFull }: { m: EasyModel; c
   )
 }
 
-/** 왕초보용 화면을 만들 수 있는 리포트인가 (요약과 그래프 계열이 있는 문서). */
+/** 간편 리포트를 만들 수 있는 문서인가 (요약과 그래프 계열이 있는 문서). */
 export const canShowEasy = (doc: ReportDoc) => { const m = easyModel(doc); return !!m && m.total !== null }
 
-/** readOnly: 예시 리포트 둘러보기. 「모의투자 시작」을 보여 주되 누를 수 없게 한다 (고급 리포트 머리의 단추와 같게) */
+/** readOnly: 예시 리포트 둘러보기. 「모의투자 시작」을 보여 주되 누를 수 없게 한다 (상세 리포트 머리의 단추와 같게) */
 export function BeginnerReport({ doc, canPaper, readOnly = false, onStartPaper, onFull }: { doc: ReportDoc; canPaper: boolean; readOnly?: boolean; onStartPaper: () => void; onFull: () => void }) {
   const m = useMemo(() => easyModel(doc), [doc])
   if (!m) return null

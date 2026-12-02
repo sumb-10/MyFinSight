@@ -19,7 +19,7 @@ const TOUR_CARD_W = 340
 
 /** 예시 리포트 화면. 두 가지로 연다.
  *  - 「예시 리포트 둘러보기」(#/tutorial, startTour): 코치마크로 단계별로 안내한다.
- *  - 목록의 「[예시]」 리포트(#/reports/example): 일반 리포트처럼 열고, 띠의 버튼으로 둘러보기를 시작할 수 있다. 더보기에서 목록에서 지울 수 있다.
+ *  - 목록의 「[예시]」 리포트(#/reports/example): 실제 리포트처럼 열고, 띠의 버튼으로 둘러보기를 시작할 수 있다. 더보기에서 목록에서 지울 수 있다.
  *  실제 서버·목업 서비스와 상관없이 예시 데이터만 쓰고, 쓰기 동작은 모두 막는다. */
 export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after = null }: { load?: () => Promise<ReportDoc>; startTour?: boolean; after?: GuideDestination | null }) {
   const [doc, setDoc] = useState<ReportDoc | null>(null)
@@ -29,7 +29,7 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
   const [done, setDone] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  // 둘러보기는 왕초보용 화면부터 (2026-12-01 사용자 요청). 왕초보용 마지막 단계에서 「고급 리포트 둘러보기」를 고르면 화면을 바꿔 고급 리포트 둘러보기로 이어진다.
+  // 둘러보기는 간편 리포트부터 (2026-12-01 사용자 요청). 간편 리포트 마지막 단계에서 「상세 리포트 둘러보기」를 고르면 화면을 바꿔 상세 리포트 둘러보기로 이어진다.
   // 지금 보이는 화면(ReportDetail 이 알려 줌)에 맞는 단계를 쓰고, 화면이 바뀌면 그 둘러보기의 1단계부터.
   const [view, setView] = useState<ReportViewMode | null>(null)
   const [request, setRequest] = useState<{ view: ReportViewMode; seq: number } | null>(startTour ? { view: "easy", seq: 1 } : null)
@@ -75,7 +75,7 @@ export function TutorialScreen({ load = loadTutorialDoc, startTour = true, after
       </ServiceContext.Provider>
       {touring && ready && (
         <Coachmark key={view} steps={steps} index={Math.min(step, steps.length - 1)} onPrev={prev} onNext={next} onClose={close} room={TOUR_CARD_W} glide tight
-          choice={view === "easy" ? { label: "고급 리포트 둘러보기", onClick: () => ask("full") } : undefined} />
+          choice={view === "easy" ? { label: "상세 리포트 둘러보기", onClick: () => ask("full") } : undefined} />
       )}
       {renaming && <RenameExampleDialog close={() => setRenaming(false)} />}
       {removing && <DeleteExampleDialog close={() => setRemoving(false)} onDeleted={() => navigate({ page: "reports" })} />}

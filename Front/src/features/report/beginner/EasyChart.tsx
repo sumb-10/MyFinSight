@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import { pctSigned, type EasySeries } from "./easyData"
 
-// 왕초보용 그래프: 눈금·격자 없이 선과 끝 값만 보여 준다. 선 끝에 동그라미와 수익률, 아래에 시작·끝 날짜만 둔다.
+// 간편 리포트 그래프: 눈금·격자 없이 선과 끝 값만 보여 준다. 선 끝에 동그라미와 수익률, 아래에 시작·끝 날짜만 둔다.
 // 마우스를 올리면 그날의 값을 보여 준다. drop 을 주면 가장 크게 떨어진 구간(고점 → 저점)을 띠와 두 점으로 표시한다.
 // 크기는 viewBox 로 고정하고 폭에 맞춰 줄어든다 (PC 화면 기준).
 

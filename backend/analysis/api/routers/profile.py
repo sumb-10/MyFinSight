@@ -34,7 +34,7 @@ class ProfileIn(BaseModel):
     diagnosis: dict[str, Any] | None = None
     risk_type_computed: str = "moderate"
     risk_type_overridden: bool = False
-    beginner_view: bool | None = None  # 왕초보용 화면 (투자 리포트의 기본 화면). 보내지 않으면 지금 값을 그대로 둔다
+    beginner_view: bool | None = None  # 간편 리포트 (투자 리포트의 기본 화면). 보내지 않으면 지금 값을 그대로 둔다
     note: str | None = None
 
 
@@ -69,7 +69,7 @@ def put_profile(body: ProfileIn, request: Request) -> dict[str, Any]:
     errs = hard_errors(trial)
     if errs:
         raise RequestInvalid("프로필 값에 오류가 있습니다", code="PROFILE_INVALID", details={"fields": {e.field: e.message_ko for e in errs}})
-    if "beginner_view" not in fields:  # 이 값을 모르는 화면·스크립트가 저장해도 왕초보용 화면 설정이 꺼지지 않게
+    if "beginner_view" not in fields:  # 이 값을 모르는 화면·스크립트가 저장해도 간편 리포트 설정이 꺼지지 않게
         fields["beginner_view"] = bool((sv.profiles.current() or {}).get("beginner_view", False))
     try:
         sv.profiles.save(fields, note=note)

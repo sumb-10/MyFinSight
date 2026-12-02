@@ -41,7 +41,7 @@ async function answerAll(s: MockService, c: ProposedProfileChat, until?: string)
 describe("대화형 초기 투자조건 · 목업 규칙", () => {
   it("인사와 첫 질문으로 시작하고, 초안은 기본값으로 채워져 있다", async () => {
     const c = await mock().startProfileChat()
-    expect(c).toMatchObject({ state: "asking", progress: { done: 0, total: ASKED }, question: { id: "beginner", kind: "choice" }, asked_fields: [], derived_fields: {} })  // 첫 질문은 왕초보용 화면 (2026-11-28)
+    expect(c).toMatchObject({ state: "asking", progress: { done: 0, total: ASKED }, question: { id: "beginner", kind: "choice" }, asked_fields: [], derived_fields: {} })  // 첫 질문은 간편 리포트 (2026-11-28)
     expect(c.messages.map((m) => m.role)).toEqual(["bot", "bot"])
     expect(validateProfile(c.draft)).toEqual({})
   })
@@ -154,7 +154,7 @@ describe("대화형 초기 투자조건 화면 (목업)", () => {
     const s = firstUser()
     show(s, <ProfileChatScreen />)
     expect(await screen.findByRole("heading", { level: 1, name: "내 프로필을 정해봅시다" }, { timeout: 5000 })).toBeInTheDocument()
-    expect(await screen.findByText("왕초보용 화면으로 설정할까요?", {}, { timeout: 5000 })).toBeInTheDocument()  // 첫 질문
+    expect(await screen.findByText("리포트를 간편 리포트로 먼저 볼까요?", {}, { timeout: 5000 })).toBeInTheDocument()  // 첫 질문
     await pick(/^예/)
     await pick(/^자산 증식/)
     await pick(/^1,000만원/)

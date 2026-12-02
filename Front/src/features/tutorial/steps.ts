@@ -7,17 +7,17 @@
 //  "chart" = 커서가 대상 안 그래프의 한 날짜(가로 at 비율, 기본 0.7)에 올라가 그 날짜의 수치 상자를 띄운다.
 //  toggles: 누르는 순간 reveal 의 실제 도움말을 열고, 잠시 뒤 닫기를 되풀이한다 (처음엔 닫힌 채로 시작).
 export type TourDemo = { kind: "type"; text: string } | { kind: "click"; selector?: string; label?: string; toggles?: boolean } | { kind: "hover"; selector: string } | { kind: "chart"; at?: number }
-/** play: 테두리가 도착한 뒤 대상에 data-tour-play 를 붙여, 그 화면이 준비해 둔 재생(예: 왕초보 「최대 하락 구간」 그래프의 하락 장면)을 튼다. 단계를 떠나면 뗀다. */
+/** play: 테두리가 도착한 뒤 대상에 data-tour-play 를 붙여, 그 화면이 준비해 둔 재생(예: 간편 리포트 「최대 하락 구간」 그래프의 하락 장면)을 튼다. 단계를 떠나면 뗀다. */
 export interface TourStep { target: string; title: string; body: string; placement?: "left"; reveal?: string; also?: string[]; demo?: TourDemo; play?: boolean }
 
-// 예시 리포트 둘러보기 (2026-12-01). 왕초보용 화면부터 안내하고, 마지막 단계에서 「고급 리포트도 둘러보시겠습니까?」로 나뉜다 (TutorialScreen).
+// 예시 리포트 둘러보기 (2026-12-01). 간편 리포트부터 안내하고, 마지막 단계에서 「상세 리포트도 볼까요?」로 나뉜다 (TutorialScreen).
 // 원칙 (사용자 요청): 리포트를 열자마자 보이는 자리의 낱말을 그 자리에서 푼다 · 한 단계에 한 가지만, 본문은 짧은 문장 두 개까지 ·
 // 새 정보가 없는 덧붙임 문장은 쓰지 않는다 · 말투는 합니다체 · 둘러보기에서 다루지 않은 용어는 마지막 단계에서 「?」와 「투자 용어 설명」으로 안내한다.
 
-// 왕초보용 둘러보기: 왕초보용 화면의 구획을 위에서부터 하나씩. 왕초보용 그래프는 recharts 가 아니라 chart 시연을 쓰지 않는다.
-// 마지막 단계(view-toggle)는 고급 리포트로 이어 갈지 묻는다 — 버튼은 TutorialScreen 이 Coachmark 의 choice 로 붙인다.
+// 간편 리포트 둘러보기: 간편 리포트의 구획을 위에서부터 하나씩. 간편 리포트 그래프는 recharts 가 아니라 chart 시연을 쓰지 않는다.
+// 마지막 단계(view-toggle)는 상세 리포트로 이어 갈지 묻는다 — 버튼은 TutorialScreen 이 Coachmark 의 choice 로 붙인다.
 export const BEGINNER_TOUR_STEPS: TourStep[] = [
-  { target: "view-toggle", title: "왕초보용 화면", body: "어려운 용어 없이 결과를 쉽게 정리한 화면입니다. 자세한 수치는 오른쪽 위 「고급 리포트」에서 볼 수 있습니다." },
+  { target: "view-toggle", title: "간편 리포트", body: "어려운 용어 없이 결과를 쉽게 정리한 화면입니다. 자세한 수치는 오른쪽 위 「상세」를 누르면 볼 수 있습니다." },
   // 「얼마나 올랐나」 · 「가장 크게 떨어진 때」 구획은 화면보다 길어 그래프와 아래 숫자를 두 단계로 나눠 비춘다 (2026-12-01 사용자 요청)
   { target: "easy-perf", play: true, title: "수익률 그래프", body: "이 전략으로 투자했다면 수익률이 어떻게 변했을지 보여 줍니다. 주황 선 S&P 500은 비교용으로, 미국 대표 기업 500곳에 골고루 투자한 경우입니다." },
   { target: "easy-perf-nums", title: "최종 수익률", body: "투자 기간 전체의 수익률입니다. 100만원을 투자했다면 지금 얼마가 됐을지도 함께 보여 줍니다." },
@@ -31,12 +31,12 @@ export const BEGINNER_TOUR_STEPS: TourStep[] = [
   { target: "easy-how", play: true, title: "종목 선정 과정", body: "전체 회사 가운데 어떤 단계를 거쳐 이 회사들을 골랐는지 보여 줍니다." },
   { target: "easy-alert", title: "미리 알아둘 점", body: "내가 정한 투자 조건 가운데 지키지 못한 것이 있으면 여기에 표시됩니다." },
   { target: "easy-next", title: "모의투자", body: "실제 돈을 쓰지 않고 이 포트폴리오를 따라가 볼 수 있습니다. 둘러보기 중에는 눌러도 실행되지 않습니다." },
-  { target: "view-toggle", title: "고급 리포트도 볼까요?", body: "고급 리포트에는 더 자세한 수치와 근거가 있습니다. 이어서 둘러볼 수 있습니다." },
+  { target: "view-toggle", title: "상세 리포트도 볼까요?", body: "상세 리포트에는 더 자세한 수치와 근거가 있습니다. 이어서 둘러볼 수 있습니다." },
 ]
 
-// 고급 리포트 둘러보기: 왕초보용 둘러보기에서 「고급 리포트 둘러보기」를 고르면 이어진다.
+// 상세 리포트 둘러보기: 간편 리포트 둘러보기에서 「상세 리포트 둘러보기」를 고르면 이어진다.
 export const TOUR_STEPS: TourStep[] = [
-  { target: "view-toggle", demo: { kind: "click", label: "왕초보용" }, title: "고급 리포트", body: "자세한 수치와 근거를 모두 담은 화면입니다. 오른쪽 위에서 언제든 「왕초보용」으로 돌아갈 수 있습니다." },
+  { target: "view-toggle", demo: { kind: "click", label: "간편" }, title: "상세 리포트", body: "자세한 수치와 근거를 모두 담은 화면입니다. 오른쪽 위에서 언제든 「간편」을 눌러 간편 리포트로 돌아갈 수 있습니다." },
   { target: "report-title", title: "리포트 제목", body: "제목 끝의 「모멘텀」은 종목을 고른 기준입니다. 최근 1년 동안 주가가 많이 오른 종목을 우선 골랐다는 뜻입니다." },
   { target: "verdict-name", title: "선택한 전략", body: "고른 종목에 투자금을 어떻게 나눌지 정한 방식입니다. 이 예시는 동일비중이라 모든 종목에 같은 금액을 투자합니다." },
   { target: "verdict", demo: { kind: "click", label: "선택 이유" }, title: "선택 이유", body: "선택한 전략을 고른 이유는 「선택 이유 보기」에서 볼 수 있습니다. 실제 리포트에서는 투자금 일부를 현금으로 남겨 손실을 줄이는 「낙폭 맞춤안」이 선택되기도 합니다." },

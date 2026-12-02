@@ -214,7 +214,7 @@ function ProfileWizard({ initial, setup, onSaved }: { initial: Form | null; setu
       </header>
       {legacy && setup && <div className="mt-6"><Alert title="이전 브라우저 저장 조건을 불러왔습니다" tone="info">예전 앱에 저장돼 있던 투자조건으로 미리 채웠습니다. 확인 후 저장하면 서버에 기록됩니다.</Alert></div>}
       {chatDraft && setup && <div className="mt-6"><Alert title="대화에서 답한 내용으로 채웠습니다" tone="info">나머지 항목을 확인하고 마지막 단계에서 저장하세요.</Alert></div>}
-      {/* 왕초보용 화면: 어느 단계에서나 보이게 단계 줄 위에 둔다. 다른 값과 함께 마지막 단계의 「저장」에서 저장된다 */}
+      {/* 간편 리포트: 어느 단계에서나 보이게 단계 줄 위에 둔다. 다른 값과 함께 마지막 단계의 「저장」에서 저장된다 */}
       <div className="mt-6"><BeginnerViewCard value={!!form.beginner_view} onChange={(v) => upd((f) => { f.beginner_view = v })} /></div>
       <nav aria-label="설정 단계" className="my-8">
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
