@@ -112,7 +112,7 @@ export function VerdictCard({ sm, doc, onMore, paperReason }: { sm: ReportSummar
         {/* 날짜 문장(자료 기준일·백테스트 기간)은 두지 않는다 (2026-11-14 사용자 요청). 기간은 아래 「전체 기간 수익률」의 거래일 수와 자세한 분석에 있다 */}
         <div>
           {/* 카드 제목이 「선택한 전략」이라 같은 뜻의 작은 라벨 「선택된 전략」은 두지 않는다 (2026-11-16 사용자 요청) */}
-          <p className="flex items-start gap-1.5 text-xl font-bold leading-7 text-slate-950"><span className="min-w-0">{chosenName}</span>{info && <HelpTip label={chosenName}>{info.help}</HelpTip>}</p>
+          <p data-tour="verdict-name" className="flex items-start gap-1.5 text-xl font-bold leading-7 text-slate-950"><span className="min-w-0">{chosenName}</span>{info && <HelpTip label={chosenName}>{info.help}</HelpTip>}</p>
           {info && <p className="mt-1.5 text-sm leading-6 text-slate-700">{info.short}</p>}
         </div>
       </ResultCard>
@@ -161,7 +161,7 @@ export function AllocationCard({ a, doc, onMore }: { a: NonNullable<ReportSummar
   return (
     <ResultCard id="q-alloc" q="종목 구성과 투자 금액" more={onMore ? ["구성 자세히 보기", onMore] : undefined} desc={desc} body="space-y-6">
       <div data-tour="allocation-list" className="@container space-y-6">
-      <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+      <dl data-tour="alloc-base" className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
         <div><dt className="text-xs font-semibold text-slate-500">투자 기준금액{a.amount_basis_ko ? ` · ${a.amount_basis_ko}` : ""}</dt><dd className="mt-0.5 text-lg font-bold tabular-nums text-slate-950">{base ?? fmt(a.initial_amount_usd, "usd")}{proposed(doc)?.structured?.requested_amount && <MockTag />}</dd></div>
         {base && <div><dt className="text-xs font-semibold text-slate-500">배분 계산에 쓴 금액</dt><dd className="mt-0.5 tabular-nums text-slate-700">{fmt(a.initial_amount_usd, "usd")}</dd></div>}
       </dl>
@@ -185,7 +185,7 @@ export function AllocationCard({ a, doc, onMore }: { a: NonNullable<ReportSummar
       </div>
       </div>
       {items.length > TOP_N && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="flex items-center gap-1 text-sm font-semibold text-blue-700 hover:underline">{all ? "상위 종목만 보기" : `전체 종목 보기 (${items.length}개${cash ? " + 현금" : ""})`}<ChevronDown className={`size-4 transition-transform ${all ? "rotate-180" : ""}`} /></button>}
-      {ex && <p className="text-xs leading-5 text-slate-500">주식 수: {ex.as_of} 주가 기준 · {SHARE_BASIS[ex.share_basis].short} · 수수료 {ex.commission_bps / 100}% · 매수 후 남는 현금 {usdOnly ? fmt(ex.totals.cash_left_usd, "usd") : money(ex.totals.cash_left_krw, "KRW")}</p>}
+      {ex && <p data-tour="alloc-note" className="text-xs leading-5 text-slate-500">주식 수: {ex.as_of} 주가 기준 · {SHARE_BASIS[ex.share_basis].short} · 수수료 {ex.commission_bps / 100}% · 매수 후 남는 현금 {usdOnly ? fmt(ex.totals.cash_left_usd, "usd") : money(ex.totals.cash_left_krw, "KRW")}</p>}
     </ResultCard>
   )
 }
@@ -270,7 +270,7 @@ function CoreChart({ doc, ids }: { doc: ReportDoc; ids: string[] }) {
   const ticks = useMemo(() => returnTicks(rows, ids), [rows, ids])
   const label = (id: string) => doc.datasets.series[id]?.label_ko ?? id
   return (
-    <figure className="flex min-w-0 flex-col">
+    <figure data-tour="past-chart" className="flex min-w-0 flex-col">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span className="text-base font-bold text-slate-950">누적 수익률</span><span className="text-xs text-slate-500">시작일 0% 기준</span></figcaption>
       <div className="mt-4 h-60 min-w-0 sm:h-72" role="img" aria-label="누적 수익률 그래프">
         <ResponsiveContainer width="100%" height="100%">
@@ -331,7 +331,7 @@ function ReturnKpi({ ret, doc, bench, short, total, totalBench }: { ret: Summary
   const mine = useTotal ? fmt(total, "pct") : fmt(ret.value, ret.format)
   const other = useTotal ? (totalBench !== null ? fmt(totalBench, "pct") : null) : ret.benchmark_value != null ? fmt(ret.benchmark_value, ret.format) : null
   return (
-    <section aria-label={`${name} 비교`} className={KPI_BOX}>
+    <section aria-label={`${name} 비교`} data-tour="past-return" className={KPI_BOX}>
       <h4 data-tour="term-help" className="flex items-center gap-1 text-base font-bold text-slate-950">{name}{term && <Term t={term} label={name} />}{(meta || proposed(doc)?.structured?.benchmark) && <MockTag />}</h4>
       {sub && <p className="text-[13px] leading-5 text-slate-500">{sub}</p>}
       {/* 긴 창: 서버의 연평균 수익률(CAGR)은 각 숫자 바로 아래 작은 줄로 (따로 한 줄을 더 두면 옆 최대낙폭 칸 아래가 비어 보인다) */}
@@ -345,7 +345,7 @@ function ReturnKpi({ ret, doc, bench, short, total, totalBench }: { ret: Summary
 function MddKpi({ k, doc, bench }: { k: SummaryKpi; doc: ReportDoc; bench: string }) {
   const n = kpiDisplay(doc, k)
   return (
-    <section aria-label={n.name} className={KPI_BOX}>
+    <section aria-label={n.name} data-tour="past-mdd" className={KPI_BOX}>
       <h4 className="flex items-center gap-1 text-base font-bold text-slate-950">{n.name}<Term t="최대낙폭" label={n.name} />{proposed(doc)?.structured?.kpi_meta?.[k.id] && <MockTag />}</h4>
       <p className="text-[13px] leading-5 text-slate-500">가장 높았던 때와 비교해 가장 많이 떨어졌던 비율</p>
       <PairValues mine={fmt(k.value, k.format)} other={k.benchmark_value != null ? fmt(k.benchmark_value, k.format) : null} otherLabel={<BenchLabel doc={doc} bench={bench} label={k.benchmark_label_ko} />} />
@@ -369,7 +369,7 @@ function PastReading({ ret, ex, mdd, r1, bench, doc, short }: { ret: SummaryKpi 
   if (!lines.length && !(short && ret)) return null
   // 처음에는 접어 두고, 누르면 펼친다 (2026-11-14 사용자 요청)
   return (
-    <section aria-label="결과 해석">
+    <section aria-label="결과 해석" data-tour="past-reading">
       <Disclosure size="sm" title="결과 읽기" summary={lines.length ? `${lines.length}가지` : undefined}>
         {lines.length > 0 && <ul className="space-y-1.5">{lines.map((t) => <li key={t} className="flex gap-2 text-sm leading-6 text-slate-800"><span className="mt-2.5 size-1 shrink-0 rounded-full bg-slate-500" aria-hidden /><span className="min-w-0">{t}</span></li>)}</ul>}
         {short && ret && <ShortWindowNotice ret={ret} doc={doc} />}
