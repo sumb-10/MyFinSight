@@ -70,12 +70,12 @@ def test_start(client):
     v = r.json()
     assert set(v) == {"chat_id", "state", "messages", "question", "progress", "draft", "asked_fields", "derived_fields"}  # 프런트 ProposedProfileChat
     assert v["state"] == "asking" and v["progress"] == {"done": 0, "total": 16} and v["asked_fields"] == [] and v["derived_fields"] == {}
-    # 첫 질문은 왕초보용 화면 (2026-11-28), 그다음이 투자 목적
-    assert v["question"] == {"id": "beginner", "field_label_ko": "왕초보용 화면", "kind": "choice", "input": None, "allow_skip": False,
+    # 첫 질문은 간편 리포트 (2026-11-28), 그다음이 투자 목적
+    assert v["question"] == {"id": "beginner", "field_label_ko": "간편 리포트", "kind": "choice", "input": None, "allow_skip": False,
                              "options": [{"value": "yes", "label_ko": "예", "help_ko": pc.BEGINNER_YES_HELP},
                                          {"value": "no", "label_ko": "아니요", "help_ko": pc.BEGINNER_NO_HELP}]}  # fmt: skip
     assert [(m["id"], m["role"]) for m in v["messages"]] == [("hello", "bot"), ("beginner:q", "bot")]
-    assert v["messages"][-1]["text_ko"] == "왕초보용 화면으로 설정할까요?"
+    assert v["messages"][-1]["text_ko"] == "리포트를 간편 리포트로 먼저 볼까요?"
     v2 = _answer(client, v["chat_id"], "beginner", option_value="no")
     assert v2["question"] == {"id": "purpose", "field_label_ko": "투자 목적", "kind": "choice", "input": None, "allow_skip": False,
                               "options": [{"value": "wealth_growth", "label_ko": "자산 증식"}, {"value": "income", "label_ko": "현금흐름(배당)"},
@@ -241,7 +241,7 @@ def test_rewind_keeps_later_answers(client):
     ids = [m["id"] for m in v["messages"]]
     r = client.post(f"{P}/profile/chat/{v['chat_id']}/rewind", json={"question_id": "amount"}).json()
     assert r["state"] == "asking" and r["question"]["id"] == "amount" and r["progress"]["done"] == 15
-    assert len(_users(r)) == 2  # 앞의 두 답(왕초보용 화면·투자 목적)만. 뒤의 말풍선은 지금 질문에 답할 때까지 숨긴다
+    assert len(_users(r)) == 2  # 앞의 두 답(간편 리포트·투자 목적)만. 뒤의 말풍선은 지금 질문에 답할 때까지 숨긴다
     assert r["messages"][-1] == {"id": "amount:keep", "role": "bot", "question_id": "amount",
                                  "text_ko": "이 질문만 다시 답해 주세요. 뒤에 답한 13개는 그대로 두었다가 답하시면 다시 보여 드릴게요."}  # fmt: skip
     assert r["draft"]["constraints"]["universe"] == ["SP500"]  # 뒤의 답은 초안에 남아 있다
@@ -516,14 +516,14 @@ def test_tendency_defaults_and_about_me_texts_same_as_front():
         assert f'{v}: "{t}"' in mock, v
 
 
-# ───────────────────────── 2026-11-28: 왕초보용 화면 (첫 질문, beginner_view) ─────────────────────────
+# ───────────────────────── 2026-11-28: 간편 리포트 (첫 질문, beginner_view) ─────────────────────────
 def test_beginner_view_question_sets_draft_and_can_be_fixed(client):
     """첫 질문의 답이 초안의 beginner_view 가 되고, 「고치기」로 그 질문만 다시 답할 수 있다 (투자조건 값은 건드리지 않는다)."""
     v = client.post(f"{P}/profile/chat").json()
     assert v["draft"]["beginner_view"] is False  # 묻기 전 기본값
     yes = _answer(client, v["chat_id"], "beginner", option_value="yes")
     assert yes["draft"]["beginner_view"] is True and yes["asked_fields"] == ["beginner_view"] and yes["progress"] == {"done": 1, "total": 16}
-    assert _users(yes) == [{"id": "beginner:a", "role": "user", "text_ko": "예, 왕초보용 화면으로 볼게요", "question_id": "beginner", "editable": True}]
+    assert _users(yes) == [{"id": "beginner:a", "role": "user", "text_ko": "예, 간편 리포트로 볼게요", "question_id": "beginner", "editable": True}]
     assert {k: x for k, x in yes["draft"].items() if k != "beginner_view"} == {k: x for k, x in pc.DEFAULT_FORM.items() if k != "beginner_view"}
     done, _ = _answer_all(client, yes)
     assert done["state"] == "review" and done["draft"]["beginner_view"] is True
@@ -531,7 +531,7 @@ def test_beginner_view_question_sets_draft_and_can_be_fixed(client):
     assert back["question"]["id"] == "beginner" and back["progress"]["done"] == 15 and back["draft"]["beginner_view"] is False
     no = _answer(client, v["chat_id"], "beginner", option_value="no")
     assert no["state"] == "review" and no["draft"]["beginner_view"] is False  # 뒤의 답은 그대로 → 바로 요약
-    assert _users(no)[0]["text_ko"] == "아니요, 일반 화면으로 볼게요"
+    assert _users(no)[0]["text_ko"] == "아니요, 상세 리포트로 볼게요"
     assert {k: x for k, x in no["draft"].items() if k != "beginner_view"} == {k: x for k, x in done["draft"].items() if k != "beginner_view"}
 
 
@@ -544,7 +544,7 @@ def test_beginner_view_saved_with_profile_and_kept_when_omitted(client):
     old = {k: x for k, x in v["draft"].items() if k != "beginner_view"}  # 이 값을 모르는 화면·스크립트의 저장
     r = client.put(f"{P}/profile", json={**old, "note": "수정"}).json()
     assert r["current_version"] == 2 and r["profile"]["beginner_view"] is True
-    r = client.put(f"{P}/profile", json={**old, "beginner_view": False, "note": "왕초보용 화면 끔"}).json()
+    r = client.put(f"{P}/profile", json={**old, "beginner_view": False, "note": "간편 리포트 끔"}).json()
     assert r["current_version"] == 3 and r["profile"]["beginner_view"] is False
     assert client.get(f"{P}/profile/versions/1").json()["beginner_view"] is True  # 과거 버전은 그대로
     assert client.put(f"{P}/profile", json={**old, "beginner_view": "maybe"}).status_code == 422  # 참·거짓만

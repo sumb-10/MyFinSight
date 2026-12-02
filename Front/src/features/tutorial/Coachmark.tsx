@@ -366,7 +366,7 @@ function useRoom(room: number | undefined) {
 }
 
 /** room: 왼쪽 고정 카드의 폭 (주면 본문을 밀어 그 폭을 만든다. 없으면 300px 안에서 남는 자리만큼).
- *  choice: 마지막 단계에 붙일 갈림 버튼 (예: 왕초보용 둘러보기 → 「고급 리포트 둘러보기」). 그 단계의 「마치기」는 보조 버튼이 된다.
+ *  choice: 마지막 단계에 붙일 갈림 버튼 (예: 간편 리포트 둘러보기 → 「상세 리포트 둘러보기」). 그 단계의 「마치기」는 보조 버튼이 된다.
  *  glide: 단계를 옮길 때 화면을 부드럽게 스크롤하고 강조 테두리를 미끄러지듯 옮긴다 (동작 줄이기 설정이면 바로 이동)
  *  tight: 강조 테두리를 대상 상자가 아니라 안에서 실제로 보이는 것(글자·그림·배경 있는 상자)에 맞춘다 — 화면 폭 전체인 구획에서 빈 곳까지 잡지 않게 */
 export function Coachmark({ steps, index, onPrev, onNext, onClose, room, choice, glide = false, tight = false }: { steps: TourStep[]; index: number; onPrev: () => void; onNext: () => void; onClose: () => void; room?: number; choice?: { label: string; onClick: () => void }; glide?: boolean; tight?: boolean }) {

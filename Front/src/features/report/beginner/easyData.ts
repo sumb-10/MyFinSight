@@ -4,9 +4,9 @@ import { keyAlerts } from "../Dashboard"
 import { strategyInfoOf } from "../proposedView"
 import { periodOf } from "../wording"
 
-// 왕초보용 리포트 화면이 쓰는 값 (2026-11-28). 고급 리포트와 같은 서버 문서에서 꺼내고, 숫자를 새로 만들지 않는다:
+// 간편 리포트가 쓰는 값 (2026-11-28). 상세 리포트와 같은 서버 문서에서 꺼내고, 숫자를 새로 만들지 않는다:
 // 수익률·낙폭·비중·금액·주의 문장은 서버 값 그대로이고, 여기서 하는 계산은 「100만원이었다면」 예시(서버 수익률 × 100만원)와 달러 → 원 표시뿐이다.
-// 어려운 지표(연환산·Sharpe·뉴스 반영 구성·조건 점검 표·리밸런싱 기록·근거 번호)는 꺼내지 않는다 — 고급 리포트에 있다.
+// 어려운 지표(연환산·Sharpe·뉴스 반영 구성·조건 점검 표·리밸런싱 기록·근거 번호)는 꺼내지 않는다 — 상세 리포트에 있다.
 
 /** 그래프 색: 내 전략은 파랑, 비교 대상은 주황·초록·분홍 순. */
 export const EASY_BLUE = "#3d7bf3"
@@ -19,7 +19,7 @@ export const benchShort = (id: string) => { const t = id.replace(/^benchmark_/, 
 export interface EasySeries { id: string; name: string; mine: boolean; color: string; values: (number | null)[]; last: number | null }
 export interface EasyDrop { mdd: number; benchMdd: number | null; benchName: string | null; tolerance: number | null; over: boolean | null; peakIdx: number | null; troughIdx: number | null }
 export interface EasyHolding { ticker: string; name: string; about: string; weight: number; amount: string }
-/** 넣은 돈과 그 돈의 가치 (두 선). 금액은 서버 계열(달러)을 분석한 날 환율로 원화로 바꾼 값 — 고급 리포트의 「최종 평가금액 · 투입 원금」과 같은 방식. */
+/** 넣은 돈과 그 돈의 가치 (두 선). 금액은 서버 계열(달러)을 분석한 날 환율로 원화로 바꾼 값 — 상세 리포트의 「최종 평가금액 · 투입 원금」과 같은 방식. */
 export interface EasyMoney { series: EasySeries[]; invested: number; final: number; text: (v: number) => string; monthly: boolean; won: boolean }
 /** 해마다의 수익률 (서버 「연도별 수익률」 표). */
 export interface EasyYearly { years: string[]; mine: (number | null)[]; bench: (number | null)[] | null; benchName: string | null; note: string | null }
@@ -118,7 +118,7 @@ function dropOf(doc: ReportDoc, sm: ReportSummary, mine: EasySeries | undefined,
   return { mdd, benchMdd, benchName: benchMdd !== null && bench ? bench.name : null, tolerance, over: tolerance !== null ? mdd > tolerance + 1e-9 : null, peakIdx, troughIdx }
 }
 
-/** 다음에 살펴볼 것 가운데 왕초보에게 어려운 말이 든 항목은 뺀다 (고급 리포트에는 그대로 있다). */
+/** 다음에 살펴볼 것 가운데 처음 보는 사람에게 어려운 말이 든 항목은 간편 리포트에서 뺀다 (상세 리포트에는 그대로 있다). */
 const HARD_WORDS = /walk-forward|리밸런싱|백테스트|Black-Litterman|블랙리터만|CAGR|Sharpe|변동성|%p|낙폭 맞춤|시가총액비중|동일비중|역변동성|최소분산|뉴스 뷰/i
 
 const blocksOf = (doc: ReportDoc) => doc.sections.flatMap((x) => x.blocks)
@@ -182,7 +182,7 @@ export function easyModel(doc: ReportDoc): EasyModel | null {
   const period = periodOf(doc)
   const cagr = sm.kpis.find((k) => k.id === "cagr")
   const short = !!cagr && /^기간 수익률/.test(cagr.label_ko)
-  // 전체 기간 수익률: 그래프와 같은 서버 계열의 마지막 값 (고급 리포트의 「전체 기간 수익률」과 같은 값). 계열이 없으면 서버 기간 수익률
+  // 전체 기간 수익률: 그래프와 같은 서버 계열의 마지막 값 (상세 리포트의 「전체 기간 수익률」과 같은 값). 계열이 없으면 서버 기간 수익률
   const total = mine?.last ?? (short ? num(cagr?.value) : null)
   const yearly = !short && period.annualized_reliable !== false ? num(cagr?.value) : null
 

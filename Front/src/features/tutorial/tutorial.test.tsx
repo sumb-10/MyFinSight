@@ -37,21 +37,21 @@ describe("목록의 예시 리포트", () => {
     expect(screen.getByRole("dialog", { name: "예시 리포트를 목록에서 지울까요?" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "취소" }))
     fireEvent.click(screen.getByRole("button", { name: "단계별로 둘러보기" }))
-    expect(await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title })).toBeInTheDocument()  // 둘러보기는 왕초보용부터
+    expect(await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title })).toBeInTheDocument()  // 둘러보기는 간편 리포트부터
   }, 20000)
 })
 
 const show = () => render(<TutorialScreen load={loadTutorialDoc} />)
-/** 예시 리포트가 다 그려진 뒤 왕초보용 둘러보기 첫 말풍선 (부하가 높으면 리포트가 늦게 그려진다) */
+/** 예시 리포트가 다 그려진 뒤 간편 리포트 둘러보기 첫 말풍선 (부하가 높으면 리포트가 늦게 그려진다) */
 const beginnerTour = async () => {
   await screen.findAllByRole("button", { name: /모의투자 시작/ }, { timeout: 10000 })
   return screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title }, { timeout: 10000 })
 }
-/** 왕초보용 둘러보기를 끝까지 넘긴 뒤 갈림에서 「고급 리포트 둘러보기」 → 고급 리포트 둘러보기 첫 말풍선 */
+/** 간편 리포트 둘러보기를 끝까지 넘긴 뒤 갈림에서 「상세 리포트 둘러보기」 → 상세 리포트 둘러보기 첫 말풍선 */
 const tour = async () => {
   await beginnerTour()
   for (let i = 0; i < BEGINNER_TOUR_STEPS.length - 1; i++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
-  fireEvent.click(screen.getByRole("button", { name: "고급 리포트 둘러보기" }))
+  fireEvent.click(screen.getByRole("button", { name: "상세 리포트 둘러보기" }))
   return screen.findByRole("dialog", { name: TOUR_STEPS[0].title })
 }
 
@@ -88,46 +88,46 @@ describe("예시 리포트 둘러보기 · 첫 화면 용어 (2026-12-01)", () =
   }, 20000)
 })
 
-describe("왕초보용 둘러보기 (2026-12-01)", () => {
+describe("간편 리포트 둘러보기 (2026-12-01)", () => {
   const beginnerService = async () => {  // beginner.test.tsx 의 프로필 저장 방식과 같다
     const s = new MockService({ latencyMs: 0, persist: false })
     const { version: _v, created_at: _c, ...base } = await s.getProfileVersion(1)
-    await s.saveProfile({ ...base, beginner_view: true, note: "왕초보" })
+    await s.saveProfile({ ...base, beginner_view: true, note: "간편 리포트 켬" })
     return s
   }
 
-  it("왕초보용 화면의 구획을 위에서부터 하나씩, 마지막은 고급 리포트로 이어 갈지 묻는 단계 (14단계, 화면보다 긴 구획은 그래프·숫자로 나눔)", () => {
+  it("간편 리포트의 구획을 위에서부터 하나씩, 마지막은 상세 리포트로 이어 갈지 묻는 단계 (14단계, 화면보다 긴 구획은 그래프·숫자로 나눔)", () => {
     expect(BEGINNER_TOUR_STEPS.map((s) => s.target)).toEqual(["view-toggle", "easy-perf", "easy-perf-nums", "easy-money", "easy-year", "easy-risk", "easy-risk-nums", "easy-hold", "easy-sector", "easy-contrib", "easy-how", "easy-alert", "easy-next", "view-toggle"])
   })
 
-  it("왕초보 설정이 켜져 있어도 왕초보용 둘러보기 1단계부터 (꺼져 있을 때는 아래 갈림 테스트)", async () => {
+  it("간편 리포트 설정이 켜져 있어도 간편 리포트 둘러보기 1단계부터 (꺼져 있을 때는 아래 갈림 테스트)", async () => {
     window.history.replaceState(null, "", "/?mock=1")
     try {
       render(<Providers service={await beginnerService()}><TutorialScreen load={loadTutorialDoc} /></Providers>)
-      const d = await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title }, { timeout: 10000 })  // 프로필이 늦게 와도 왕초보용 1단계
+      const d = await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title }, { timeout: 10000 })  // 프로필이 늦게 와도 간편 리포트 1단계
       expect(d).toHaveTextContent(`1/${BEGINNER_TOUR_STEPS.length}`)
       for (const s of BEGINNER_TOUR_STEPS) expect(document.querySelector(`[data-tour="${s.target}"]`), s.target).not.toBeNull()
     } finally { window.history.replaceState(null, "", "/") }
   }, 20000)
 
-  it("왕초보용으로 시작하고, 마지막 갈림에서 「고급 리포트 둘러보기」를 고르면 화면을 바꿔 고급 리포트 둘러보기 1단계로 이어진다", async () => {
-    show()  // 프로필 없음 = 왕초보 설정 꺼짐
+  it("간편 리포트로 시작하고, 마지막 갈림에서 「상세 리포트 둘러보기」를 고르면 화면을 바꿔 상세 리포트 둘러보기 1단계로 이어진다", async () => {
+    show()  // 프로필 없음 = 간편 리포트 설정 꺼짐
     expect(await beginnerTour()).toHaveTextContent(`1/${BEGINNER_TOUR_STEPS.length}`)
-    expect(screen.getByRole("radio", { name: "왕초보용" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "간편" })).toHaveAttribute("aria-checked", "true")
     for (let i = 0; i < BEGINNER_TOUR_STEPS.length - 1; i++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
     const fork = screen.getByRole("dialog", { name: BEGINNER_TOUR_STEPS[BEGINNER_TOUR_STEPS.length - 1].title })
     expect(within(fork).queryByRole("button", { name: "건너뛰기" })).toBeNull()
     expect(within(fork).getByRole("button", { name: "마치기" })).toBeInTheDocument()
-    expect(document.activeElement).toBe(within(fork).getByRole("button", { name: "고급 리포트 둘러보기" }))
-    fireEvent.click(within(fork).getByRole("button", { name: "고급 리포트 둘러보기" }))
+    expect(document.activeElement).toBe(within(fork).getByRole("button", { name: "상세 리포트 둘러보기" }))
+    fireEvent.click(within(fork).getByRole("button", { name: "상세 리포트 둘러보기" }))
     expect(await screen.findByRole("dialog", { name: TOUR_STEPS[0].title })).toHaveTextContent(`1/${TOUR_STEPS.length}`)
-    expect(screen.getByRole("radio", { name: "고급 리포트" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "상세" })).toHaveAttribute("aria-checked", "true")
     for (const s of TOUR_STEPS) expect(document.querySelector(`[data-tour="${s.target}"]`), s.target).not.toBeNull()
-    // 닫은 뒤 「처음부터 다시 보기」는 다시 왕초보용부터
+    // 닫은 뒤 「처음부터 다시 보기」는 다시 간편 리포트부터
     fireEvent.click(screen.getByRole("button", { name: "건너뛰기" }))
     fireEvent.click(screen.getByRole("button", { name: "처음부터 다시 보기" }))
     expect(await screen.findByRole("dialog", { name: BEGINNER_TOUR_STEPS[0].title })).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "왕초보용" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "간편" })).toHaveAttribute("aria-checked", "true")
   }, 20000)
 
   it("구획 장면은 play 단계(수익률 그래프 · 투자 원금과 수익 · 연도별 수익률 · 최대 하락 구간 · 회사별 수익 기여 · 종목 선정 과정)에서만 재생하고(data-tour-play), 다음 단계로 가면 끈다", async () => {
@@ -147,14 +147,14 @@ describe("왕초보용 둘러보기 (2026-12-01)", () => {
     expect(risk).not.toHaveAttribute("data-tour-play")
   }, 20000)
 
-  it("갈림에서 「마치기」를 누르면 고급 리포트로 넘어가지 않고 끝난다", async () => {
+  it("갈림에서 「마치기」를 누르면 상세 리포트로 넘어가지 않고 끝난다", async () => {
     show()
     await beginnerTour()
     for (let i = 0; i < BEGINNER_TOUR_STEPS.length - 1; i++) fireEvent.click(screen.getByRole("button", { name: "다음" }))
     fireEvent.click(screen.getByRole("button", { name: "마치기" }))
     expect(screen.queryByTestId("coachmark")).toBeNull()
     expect(screen.getByText(/둘러보기를 마쳤습니다/)).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "왕초보용" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "간편" })).toHaveAttribute("aria-checked", "true")
   }, 20000)
 
   it("둘러보기 동안 넓은 창이면 본문을 밀어 설명 카드 자리를 340px 로 만든다 (좁은 창·이미 자리가 있으면 밀지 않음)", () => {

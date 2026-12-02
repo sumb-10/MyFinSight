@@ -43,8 +43,8 @@ function reorder(doc: ReportDoc): ReportDoc {
 /** readOnly: 튜토리얼처럼 둘러보기만 하는 화면. 모의투자 시작·조건 수정·다시 분석·이름 바꾸기·삭제를 막고, 주소(해시)도 바꾸지 않는다. */
 type MenuItem = { label: string; onClick: () => void; disabled?: boolean; icon?: React.ElementType; danger?: boolean }
 /** extraMenu: 더보기 메뉴 끝에 붙일 항목 (예시 리포트의 「리포트 삭제」 = 목록에서 숨기기) */
-/** onViewChange: 지금 보이는 화면(왕초보용·고급 리포트)이 정해지거나 바뀔 때마다 알린다 (예시 리포트 둘러보기가 화면에 맞는 단계를 고른다)
- *  viewRequest: 바깥에서 화면을 바꾼다 (예시 리포트 둘러보기: 왕초보용으로 시작 → 갈림에서 고급 리포트로). seq 가 바뀔 때마다 한 번 적용하고, 그 뒤 토글은 그대로 쓴다 */
+/** onViewChange: 지금 보이는 화면(간편·상세 리포트)이 정해지거나 바뀔 때마다 알린다 (예시 리포트 둘러보기가 화면에 맞는 단계를 고른다)
+ *  viewRequest: 바깥에서 화면을 바꾼다 (예시 리포트 둘러보기: 간편 리포트로 시작 → 갈림에서 상세 리포트로). seq 가 바뀔 때마다 한 번 적용하고, 그 뒤 토글은 그대로 쓴다 */
 type Props = { reportId: string; sec?: string; company?: string; rb?: number; readOnly?: boolean; extraMenu?: MenuItem[]; title?: string; onViewChange?: (v: ReportViewMode) => void; viewRequest?: { view: ReportViewMode; seq: number } | null }
 
 const TAB_OFFSET = 110  // 상단 고정 탭(49px) 아래 이 선을 지난 마지막 섹션을 「지금 보는 섹션」으로 친다 (섹션은 scroll-mt-16 = 64px 에 멈춘다)
@@ -99,8 +99,8 @@ function ReportView({ reportId, sec, company, rb, readOnly = false, extraMenu = 
   const openEvidence = useCallback((id: string, from?: string) => { setSource({ item: evidenceById.get(id) ?? { id }, from }) }, [evidenceById])
   const cite = useMemo(() => ({ onCite: openEvidence, label: numberOf }), [openEvidence, numberOf])
   const jumped = useRef(false)
-  // 왕초보용 화면 ↔ 고급 리포트 (2026-11-28). 처음 화면은 투자조건의 「왕초보용 화면」 설정을 따르고, 오른쪽 위 토글로 오간다 (설정은 바꾸지 않는다).
-  // 주소가 섹션·기업·리밸런싱 시점을 가리키면 고급 리포트로 연다. 예시 리포트(readOnly)도 토글을 쓴다 (2026-12-01: 왕초보용 둘러보기)
+  // 간편 리포트 ↔ 상세 리포트 (2026-11-28). 처음 화면은 투자조건의 「간편 리포트」 설정을 따르고, 오른쪽 위 토글로 오간다 (설정은 바꾸지 않는다).
+  // 주소가 섹션·기업·리밸런싱 시점을 가리키면 상세 리포트로 연다. 예시 리포트(readOnly)도 토글을 쓴다 (2026-12-01: 간편 리포트 둘러보기)
   const profile = useProfileOptional()?.profile ?? null
   const [viewChoice, setViewChoice] = useState<ReportViewMode | null>(null)
   const easyOk = useMemo(() => !!doc && canShowEasy(doc), [doc])
