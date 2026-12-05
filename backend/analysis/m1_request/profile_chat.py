@@ -99,6 +99,8 @@ TEMPLATE_INFO: dict[str, tuple[str, str, str]] = {  # 쉬운 이름, 전문용�
     "momentum": ("최근 주가 상승세가 좋은 기업", "모멘텀", "최근 1년(가장 최근 한 달 제외) 동안 주가가 상대적으로 많이 오른 기업을 고릅니다."),
     "low_volatility": ("주가 변동이 작은 기업", "저변동성", "최근 주가의 오르내림이 작은 기업을 고릅니다."),
     "high_dividend": ("배당을 많이 주는 기업", "고배당", "주가에 비해 배당을 많이 주는 기업을 고릅니다."),
+    "ridge": ("여러 지표를 함께 본 모델 점수가 높은 기업", "Ridge 모델", "모멘텀·변동성·PER·ROE·배당 지표로 다음 한 달 수익률을 예측하는 선형 모델(Ridge)로 고릅니다."),
+    "lightgbm": ("지표 조합까지 본 모델 점수가 높은 기업", "LightGBM 모델", "같은 지표들의 조합 효과까지 학습하는 트리 모델(LightGBM)로 다음 한 달 수익률을 예측해 고릅니다."),
 }
 WEIGHTING_INFO: dict[str, tuple[str, str]] = {
     "equal_weight": ("모든 기업에 비슷하게 투자", "동일비중"),
@@ -106,7 +108,7 @@ WEIGHTING_INFO: dict[str, tuple[str, str]] = {
     "inverse_volatility": ("주가 변동이 작은 기업에 더 많이 투자", "역변동성"),
     "min_variance": ("전체 투자 위험을 줄이도록 비중 계산", "최소분산"),
 }
-TEMPLATE_ORDER = ("low_per", "quality", "momentum", "low_volatility", "high_dividend")
+TEMPLATE_ORDER = ("low_per", "quality", "momentum", "low_volatility", "high_dividend", "ridge", "lightgbm")
 
 
 def template_label(t: str) -> str:

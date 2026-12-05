@@ -54,7 +54,7 @@ def options(request: Request) -> dict[str, Any]:
         "loss_reaction": ["sell", "hold", "buy_more"], "benchmarks": [s.market.primary_benchmark_default, *s.market.extra_benchmarks, s.market.kr_benchmark],
         "max_questions": s.dialog.max_questions, "default_backtest_years": s.backtest.default_backtest_years, "markets": list(s.market.markets),
         "labels_ko": {"universes": {"SP500": "S&P 500", "NASDAQ100": "NASDAQ-100", "KOSPI200": "KOSPI 200"},
-                      "templates": {"low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당"},
+                      "templates": {"low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당", "ridge": "Ridge 모델", "lightgbm": "LightGBM 모델"},
                       "weightings": {"equal_weight": "동일비중", "market_cap": "시가총액비중", "inverse_volatility": "역변동성", "min_variance": "최소분산"}},
         # 입력 규칙 (프런트 제안 계약 proposed_rules): 초기 투자금 0원 + 매월 적립 허용 — 첫 적립일에 처음 매수 (이슈 #14 의 3번)
         "proposed_rules": {"allow_zero_initial_amount": True},

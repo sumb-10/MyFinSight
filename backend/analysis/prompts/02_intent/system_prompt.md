@@ -99,6 +99,8 @@
 | momentum | return_12m_1m | desc | 최근 1개월을 뺀 12개월 수익률. 0보다 큰 종목만 고름 | |
 | low_volatility | vol_60d | asc | 60거래일 변동성. 테마 후보 중 변동성이 낮은 절반에서만 고름 | |
 | high_dividend | dividend_yield_ttm | desc | 지금 배당수익률만. 같은 유니버스 종목의 배당수익률 중앙값 이상만 고름. 배당을 늘려 왔는지는 재지 않음 → 배당 성장은 코드 보조 조건 | 배당 미지급 종목 제외 |
+| ridge | ml_ridge | desc | Ridge 모델이 여섯 지표(모멘텀·1개월 수익률·변동성·이익수익률·ROE·배당)로 예측한 다음 1개월 후보 평균 대비 수익률. 기준일 이전 자료로만 학습 | |
+| lightgbm | ml_lgbm | desc | 같은 지표로 LightGBM 모델이 예측한 다음 1개월 후보 평균 대비 수익률 | |
 
 ## 코드가 거르는 보조 조건 (여섯 가지)
 

@@ -996,6 +996,8 @@ METRIC_SCOPE_KO = {
                       "수익성·부채·배당 같은 기업의 특성(주가 상승률 순위에 직접 반영되지 않음), 다른 종목의 손실을 줄여 주는 효과"),
     "vol_60d": ("60거래일 주가 변동성(후보 중 낮은 절반에서)", "이익·재무·배당"),
     "dividend_yield_ttm": ("최근 12개월 배당수익률", "배당을 늘려 왔는지(보조 조건이 없을 때)·주주환원 정책·기업가치 제고(밸류업) 계획"),
+    "ml_ridge": ("Ridge 모델이 여섯 지표로 예측한 다음 1개월 후보 평균 대비 수익률", "뉴스·공시, 지표에 없는 기업 특성, 과거와 달라진 시장 환경"),
+    "ml_lgbm": ("LightGBM 모델이 여섯 지표로 예측한 다음 1개월 후보 평균 대비 수익률", "뉴스·공시, 지표에 없는 기업 특성, 과거와 달라진 시장 환경"),
 }
 
 
@@ -1050,7 +1052,8 @@ def weights_vs_metric_note(R, chosen: str) -> str | None:
 # 「분석의 전제」에 그대로 옮기는 선정 기준 문장 (2026-11-16 사용자 요청: '모멘텀' 대신 무엇을 봤는지)
 BASIS_PLAIN_KO = {"return_12m_1m": "일정 기간 주가가 얼마나 올랐는지", "dividend_yield_ttm": "최근 1년 동안 주가에 비해 배당을 얼마나 줬는지",
                   "pe_ttm": "회사가 버는 이익에 비해 주가가 얼마나 낮은지", "roe_ttm": "회사가 자기 돈으로 이익을 얼마나 잘 내는지",
-                  "vol_60d": "최근 석 달 동안 주가가 얼마나 덜 오르내렸는지"}  # fmt: skip
+                  "vol_60d": "최근 석 달 동안 주가가 얼마나 덜 오르내렸는지",
+                  "ml_ridge": "여러 지표를 함께 본 Ridge 모델이 다음 한 달에 더 오를 것으로 예측했는지", "ml_lgbm": "여러 지표의 조합을 본 LightGBM 모델이 다음 한 달에 더 오를 것으로 예측했는지"}  # fmt: skip
 
 
 def basis_plain_ko(R) -> str | None:
@@ -1751,7 +1754,7 @@ def limitations(R) -> list[str]:
 
 
 # ───────────────────────── 문서 v2 블록 (라운드 4, 결정 R3: 요약 대시보드 + 접이식 7부분) ─────────────────────────
-METRIC_SHORT_KO = {"return_12m_1m": "모멘텀", "vol_60d": "저변동성", "pe_ttm": "저PER", "roe_ttm": "퀄리티", "dividend_yield_ttm": "고배당"}
+METRIC_SHORT_KO = {"return_12m_1m": "모멘텀", "vol_60d": "저변동성", "pe_ttm": "저PER", "roe_ttm": "퀄리티", "dividend_yield_ttm": "고배당", "ml_ridge": "Ridge 모델", "ml_lgbm": "LightGBM 모델"}
 EVIDENCE_KIND_KO = {"news": "뉴스", "disclosure": "공시", "financial": "재무 지표", "calc": "계산값", "data_quality": "자료 품질"}
 
 

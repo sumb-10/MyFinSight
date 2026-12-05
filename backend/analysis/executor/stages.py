@@ -61,7 +61,7 @@ def st_request(ctx: RunContext) -> str:
     return f"기준일 {d['as_of']}, 유니버스 {ctx.desc_info['n_stocks']}종목, 백테스트 {d['backtest_start']}~{d['backtest_end']}"
 
 
-TEMPLATE_KO = {"low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당"}
+TEMPLATE_KO = {"low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당", "ridge": "Ridge 모델", "lightgbm": "LightGBM 모델"}
 
 
 def _drop_answered_conflicts(ctx: RunContext) -> None:

@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 RebalanceUnit = Literal["2w", "1m", "1q", "6m", "1y"]
-Template = Literal["low_per", "quality", "momentum", "low_volatility", "high_dividend"]
+Template = Literal["low_per", "quality", "momentum", "low_volatility", "high_dividend", "ridge", "lightgbm"]
 Weighting = Literal["equal_weight", "market_cap", "inverse_volatility", "min_variance"]
 RiskTolerance = Literal["conservative", "moderate", "aggressive"]
 Universe = Literal["SP500", "NASDAQ100", "KOSPI200"]
@@ -20,6 +20,9 @@ TEMPLATE_METRICS: dict[str, tuple[str, str]] = {
     "momentum": ("return_12m_1m", "desc"),
     "low_volatility": ("vol_60d", "asc"),
     "high_dividend": ("dividend_yield_ttm", "desc"),
+    # 머신러닝 점수 (m2_data/ml_score.py): 지표 여섯 개로 다음 1개월 예상 초과수익률을 예측해 높은 순
+    "ridge": ("ml_ridge", "desc"),
+    "lightgbm": ("ml_lgbm", "desc"),
 }
 
 # 유니버스 -> 시장 (혼합 시장 처리·통화 분리에 사용)

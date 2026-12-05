@@ -24,7 +24,7 @@ GROUPS = [
 KO = {
     "KRW": "원", "USD": "달러", "wealth_growth": "자산 증식", "income": "현금흐름(배당)", "capital_preservation": "원금 보존", "retirement": "은퇴 대비",
     "conservative": "안정 추구", "moderate": "중립", "aggressive": "적극", "sell": "매도", "hold": "보유", "buy_more": "추가 매수",
-    "low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당",
+    "low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당", "ridge": "Ridge 모델", "lightgbm": "LightGBM 모델",
     "equal_weight": "동일비중", "market_cap": "시가총액비중", "inverse_volatility": "역변동성", "min_variance": "최소분산",
     "SP500": "S&P 500", "NASDAQ100": "NASDAQ-100", "KOSPI200": "KOSPI 200", "stock": "주식", "etf": "ETF",
     "2w": "2주", "1m": "1개월", "1q": "분기", "6m": "반기", "1y": "1년",

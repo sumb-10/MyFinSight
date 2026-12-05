@@ -340,7 +340,9 @@
             "quality",
             "momentum",
             "low_volatility",
-            "high_dividend"
+            "high_dividend",
+            "ridge",
+            "lightgbm"
           ]
         },
         "baseline_weighting": {

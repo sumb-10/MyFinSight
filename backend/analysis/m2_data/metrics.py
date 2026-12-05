@@ -114,20 +114,42 @@ def eligible(metric: str, value: float | None, ranges: dict[str, tuple[float | N
     return (lo is None or v > lo) and (hi is None or v <= hi)
 
 
+def _ml_metric(model: str) -> Callable[[MarketDataView, Sequence[str]], tuple[pd.Series, list[Fact]]]:
+    def f(view: MarketDataView, tickers: Sequence[str]) -> tuple[pd.Series, list[Fact]]:
+        """머신러닝 점수 (m2_data/ml_score.py): 다음 1개월 후보 평균 대비 예상 수익률. 기준일 이전 자료만으로 학습."""
+        from backend.analysis.m2_data import ml_score
+
+        metric = ml_score.METRIC_OF[model]
+        res = ml_score.score(view, tickers, model)
+        s = res.scores.dropna()
+        d = view.as_of - dt.timedelta(days=1)
+        return pd.Series(s, name=metric, dtype=float), [_fact(view, t, metric, v, "ratio", d, "ml_model") for t, v in s.items()]
+
+    return f
+
+
+ml_ridge = _ml_metric("ridge")
+ml_lgbm = _ml_metric("lightgbm")
+
+
 METRICS: dict[str, Callable[[MarketDataView, Sequence[str]], tuple[pd.Series, list[Fact]]]] = {
     "return_12m_1m": return_12m_1m,
     "vol_60d": vol_60d,
     "pe_ttm": pe_ttm,
     "roe_ttm": roe_ttm,
     "dividend_yield_ttm": dividend_yield_ttm,
+    "ml_ridge": ml_ridge,
+    "ml_lgbm": ml_lgbm,
 }
 
 
 METRIC_KO = {"return_12m_1m": "모멘텀(최근 12개월 수익률, 직전 1개월 제외)", "vol_60d": "60일 변동성(연율)", "pe_ttm": "PER(주가 ÷ 최근 12개월 주당순이익)",
-             "roe_ttm": "ROE(최근 12개월 자기자본이익률)", "dividend_yield_ttm": "배당수익률(최근 12개월)"}
+             "roe_ttm": "ROE(최근 12개월 자기자본이익률)", "dividend_yield_ttm": "배당수익률(최근 12개월)",
+             "ml_ridge": "Ridge 모델 점수(다음 1개월 후보 평균 대비 예상 수익률)", "ml_lgbm": "LightGBM 모델 점수(다음 1개월 후보 평균 대비 예상 수익률)"}  # fmt: skip
 
 
-METRIC_SHORT_KO = {"return_12m_1m": "모멘텀", "vol_60d": "변동성", "pe_ttm": "PER", "roe_ttm": "ROE", "dividend_yield_ttm": "배당수익률"}
+METRIC_SHORT_KO = {"return_12m_1m": "모멘텀", "vol_60d": "변동성", "pe_ttm": "PER", "roe_ttm": "ROE", "dividend_yield_ttm": "배당수익률",
+                   "ml_ridge": "Ridge 점수", "ml_lgbm": "LightGBM 점수"}  # fmt: skip
 
 
 def eligible_range_ko(metric: str, ranges: dict[str, tuple[float | None, float | None]] | None = None) -> str:
@@ -153,6 +175,8 @@ def display_metric(metric: str, value: float | None) -> str:
         return "자료 없음"
     if metric == "return_12m_1m":
         return f"{v:+.1%}"
+    if metric in ("ml_ridge", "ml_lgbm"):
+        return f"{v * 100:+.2f}%p"
     if metric == "pe_ttm":
         return f"{v:.1f}배"
     if metric in ("roe_ttm", "vol_60d", "dividend_yield_ttm"):

@@ -14,7 +14,7 @@ from backend.analysis.m2_data.market_data import MarketData
 from backend.analysis.schemas.request import UNIVERSE_MARKET, Derived, NormalizedRequest, RebalanceRule, UserRequest
 from backend.analysis.settings import AnalysisSettings
 
-TEMPLATE_KO = {"low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당"}
+TEMPLATE_KO = {"low_per": "저PER", "quality": "퀄리티(ROE)", "momentum": "모멘텀", "low_volatility": "저변동성", "high_dividend": "고배당", "ridge": "Ridge 모델", "lightgbm": "LightGBM 모델"}
 
 UNIT_MONTHS = {"1m": 1, "1q": 3, "6m": 6, "1y": 12}
 CALENDAR = {"1m": "month_start", "1q": "quarter_start", "6m": "half_year_start", "1y": "year_start"}

@@ -112,7 +112,7 @@ def stub_narrate(messages: Sequence[Message]) -> dict[str, Any]:
             "forward_ko": [], "glossary": [{"term": t, "explain_ko": f"{t} 의 뜻 (stub)"} for t in ["CAGR", "최대낙폭", "Sharpe", "비교지수", "리밸런싱"]]}
 
 
-_TEMPLATE_WORDS = {"모멘텀": "momentum", "퀄리티": "quality", "저per": "low_per", "저변동": "low_volatility", "고배당": "high_dividend"}
+_TEMPLATE_WORDS = {"모멘텀": "momentum", "퀄리티": "quality", "저per": "low_per", "저변동": "low_volatility", "고배당": "high_dividend", "ridge": "ridge", "lightgbm": "lightgbm"}
 
 
 def stub_revision(messages: Sequence[Message]) -> dict[str, Any]:

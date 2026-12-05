@@ -6,7 +6,7 @@ export type Format = "usd" | "krw" | "pct" | "pct1" | "pp" | "num" | "int" | "ra
 
 // ───────────────────────── 요청 모델 (schemas/request.py) ─────────────────────────
 export type Universe = "SP500" | "NASDAQ100" | "KOSPI200"
-export type Template = "low_per" | "quality" | "momentum" | "low_volatility" | "high_dividend"
+export type Template = "low_per" | "quality" | "momentum" | "low_volatility" | "high_dividend" | "ridge" | "lightgbm"
 export type Weighting = "equal_weight" | "market_cap" | "inverse_volatility" | "min_variance"
 export type RiskTolerance = "conservative" | "moderate" | "aggressive"
 export type RebalanceUnit = "2w" | "1m" | "1q" | "6m" | "1y"

@@ -15,6 +15,8 @@ export const TEMPLATE_INFO: Record<Template, TemplateInfo> = {
   momentum: { name: "최근 주가 상승세가 좋은 기업", short: "모멘텀", focus: "주가 상승세 좋은 기업 중심", desc: "최근 1년(가장 최근 한 달 제외) 동안 주가가 상대적으로 많이 오른 기업을 고릅니다.", pros: "오르는 흐름이 한동안 이어지는 경향을 활용합니다.", caution: "과거 상승이 미래의 수익을 보장하지는 않습니다. 흐름이 꺾이면 크게 떨어질 수 있습니다.", metric: "최근 12개월 수익률, 가장 최근 1개월 제외 (높을수록 우선)" },
   low_volatility: { name: "주가 변동이 작은 기업", short: "저변동성", focus: "주가 변동 작은 기업 중심", desc: "최근 주가의 오르내림이 작은 기업을 고릅니다.", pros: "하락장에서 덜 흔들리는 경향을 기대할 수 있습니다.", caution: "상승장에서는 수익이 상대적으로 낮을 수 있고, 변동이 작다고 손실이 없는 것은 아닙니다.", metric: "최근 60거래일 주가 변동성 (낮을수록 우선)" },
   high_dividend: { name: "배당을 많이 주는 기업", short: "고배당", focus: "배당 많은 기업 중심", desc: "주가에 비해 배당을 많이 주는 기업을 고릅니다.", pros: "배당 같은 현금 흐름을 중시할 때 맞습니다.", caution: `배당은 줄거나 중단될 수 있고, 주가가 크게 떨어져 배당수익률만 높아 보이는 경우도 있습니다. ${VALUATION_NOTE}`, metric: "최근 12개월 배당수익률 (주당배당금 ÷ 주가, 높을수록 우선)" },
+  ridge: { name: "여러 지표를 함께 본 모델 점수가 높은 기업", short: "Ridge 모델", focus: "Ridge 모델 점수 높은 기업 중심", desc: "모멘텀·변동성·PER·ROE·배당 지표를 함께 넣고, 다음 한 달에 후보 평균보다 더 오를 것으로 예측되는 기업을 고릅니다 (선형 모델 Ridge).", pros: "지표 하나가 아니라 여러 지표를 함께 봅니다. 지표마다 얼마나 중요하게 봤는지 설명하기 쉽습니다.", caution: `과거 3년의 관계를 학습한 예측이라 시장 환경이 바뀌면 맞지 않을 수 있습니다. ${VALUATION_NOTE}`, metric: "Ridge 모델이 예측한 다음 1개월 후보 평균 대비 수익률 (높을수록 우선)" },
+  lightgbm: { name: "지표 조합까지 본 모델 점수가 높은 기업", short: "LightGBM 모델", focus: "LightGBM 모델 점수 높은 기업 중심", desc: "같은 지표들의 조합 효과(예: PER이 낮으면서 상승세도 좋은 경우)까지 학습하는 트리 모델(LightGBM)로 다음 한 달 수익률을 예측해 고릅니다.", pros: "지표 사이의 복잡한 관계를 잡을 수 있습니다.", caution: `과거 자료에 지나치게 맞춰질 수 있고, 왜 그 기업을 골랐는지 설명하기가 Ridge보다 어렵습니다. ${VALUATION_NOTE}`, metric: "LightGBM 모델이 예측한 다음 1개월 후보 평균 대비 수익률 (높을수록 우선)" },
 }
 
 export const WEIGHTING_INFO: Record<Weighting, WeightingInfo> = {
@@ -40,7 +42,7 @@ export const NEWS_INFO = {
   ],
 }
 
-export const TEMPLATE_ORDER: Template[] = ["low_per", "quality", "momentum", "low_volatility", "high_dividend"]
+export const TEMPLATE_ORDER: Template[] = ["low_per", "quality", "momentum", "low_volatility", "high_dividend", "ridge", "lightgbm"]
 export const WEIGHTING_ORDER: Weighting[] = ["equal_weight", "market_cap", "inverse_volatility", "min_variance"]
 
 /** 화면에 보이는 전략 이름: 쉬운 표현 옆에 전문용어를 괄호로 함께 쓴다 ("최근 주가 상승세가 좋은 기업(모멘텀)"). 모르는 값은 그대로. */

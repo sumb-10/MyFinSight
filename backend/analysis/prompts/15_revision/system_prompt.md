@@ -17,7 +17,7 @@
 
 - `constraints.exclude_tickers` (목록), `constraints.must_include_tickers` (목록), `constraints.exclude_sectors` (GICS 섹터 영문명 목록), `constraints.exclude_themes` (목록)
 - `constraints.num_holdings` ({"target","min","max"} 전체 객체), `constraints.max_weight_per_stock`, `constraints.max_weight_per_sector`, `constraints.min_cash_ratio`
-- `strategy_preference.template` (low_per | quality | momentum | low_volatility | high_dividend), `strategy_preference.baseline_weighting` (equal_weight | market_cap | inverse_volatility | min_variance), `strategy_preference.use_news_tilt` (true/false)
+- `strategy_preference.template` (low_per | quality | momentum | low_volatility | high_dividend | ridge | lightgbm), `strategy_preference.baseline_weighting` (equal_weight | market_cap | inverse_volatility | min_variance), `strategy_preference.use_news_tilt` (true/false)
 - `risk.max_drawdown_tolerance`, `risk.target_annual_return`, `risk.risk_tolerance`, `risk.loss_reaction`
 
 # 출력 형식

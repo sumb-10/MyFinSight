@@ -39,7 +39,7 @@ export const colorOf = (id: string, ids: string[]) => { const i = ids.indexOf(id
 
 export const KO: Record<string, string> = {
   ...RISK_TOLERANCE_RANGE,  // 세 단계 성향 = 투자조건 화면의 다섯 가지 이름 중 확인 가능한 범위 (lib/tendency)
-  low_per: "저PER", quality: "퀄리티(ROE)", momentum: "모멘텀", low_volatility: "저변동성", high_dividend: "고배당",
+  low_per: "저PER", quality: "퀄리티(ROE)", momentum: "모멘텀", low_volatility: "저변동성", high_dividend: "고배당", ridge: "Ridge 모델", lightgbm: "LightGBM 모델",
   equal_weight: "동일비중", market_cap: "시가총액비중", inverse_volatility: "역변동성", min_variance: "최소분산",
   SP500: "S&P 500", NASDAQ100: "NASDAQ-100", KOSPI200: "KOSPI 200",
   wealth_growth: "자산 증식", income: "현금흐름(배당)", capital_preservation: "원금 보존", retirement: "은퇴 대비",

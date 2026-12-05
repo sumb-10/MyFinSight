@@ -292,7 +292,7 @@ def from_text(stage: str, text: str, *, dates: list[str] | None = None) -> Warni
         if code == "must_include_below_filters":
             kw["detail"] = _below_filters_ko(kw.get("detail", ""))
         if code == "too_few_with_metric":
-            kw["metric"] = {"return_12m_1m": "모멘텀", "pe_ttm": "PER", "roe_ttm": "ROE", "vol_60d": "변동성", "dividend_yield_ttm": "배당수익률"}.get(kw["metric"], kw["metric"])
+            kw["metric"] = {"return_12m_1m": "모멘텀", "pe_ttm": "PER", "roe_ttm": "ROE", "vol_60d": "변동성", "dividend_yield_ttm": "배당수익률", "ml_ridge": "Ridge 점수", "ml_lgbm": "LightGBM 점수"}.get(kw["metric"], kw["metric"])
         if code in ("backtest_start_shifted", "backtest_start_clamped", "fewer_holdings_at_start", "gics_draft", "descriptor_version_fallback", "derived_note", "window_clamped"):
             kw["text"] = text
         w = make(stage, code, dates=dates, **kw)
